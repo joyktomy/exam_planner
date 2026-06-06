@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Sign Up — ExamPlanner AI{% endblock %}
+
+{% block auth_nav %}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/auth.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="auth-split">
+    <!-- Left: Branding Panel -->
+    <div class="auth-brand">
+        <div class="orb-extra"></div>
+        <div class="auth-brand-inner">
+            <div class="auth-brand-icon">🚀</div>
+            <h1>Join <span>ExamPlanner</span></h1>
+            <p>Start your journey towards smarter exam preparation today.</p>
+
+            <div class="auth-features">
+                <div class="auth-feature">
+                    <div class="auth-feature-icon">⚡</div>
+                    <span>Get started in seconds</span>
+                </div>
+                <div class="auth-feature">
+                    <div class="auth-feature-icon">📈</div>
+                    <span>Track your progress automatically</span>
+                </div>
+                <div class="auth-feature">
+                    <div class="auth-feature-icon">🤖</div>
+                    <span>Access AI-powered study assistants</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Signup Form -->
+    <div class="auth-form-panel">
+        <div class="auth-card">
+            <h2>Create Account</h2>
+            <p class="auth-subtitle">Register to get started</p>
+
+            {% if form.non_field_errors %}
+            <div class="auth-errors-banner">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <form method="post" autocomplete="off">
+                {% csrf_token %}
+                {% for field in form %}
+                <div class="auth-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    <div class="auth-input-wrap">
+                        <span class="auth-input-icon">✏️</span>
+                        {{ field }}
+                        {% if 'password' in field.name %}
+                        <button type="button" class="auth-pw-toggle" onclick="togglePassword(this)"
+                            aria-label="Toggle password">👁️</button>
+                        {% endif %}
+                    </div>
+                    {% if field.help_text %}
+                    <div class="auth-helptext">{{ field.help_text }}</div>
+                    {% endif %}
+                    {% if field.errors %}
+                    {{ field.errors }}
+                    {% endif %}
+                </div>
+                {% endfor %}
+                <button type="submit" class="auth-btn">Create Account →</button>
+            </form>
+
+            <div class="auth-divider">or</div>
+            <p class="auth-footer">Already have an account? <a href="{% url 'login' %}">Login here</a></p>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.body.classList.add('auth-page');
+        document.querySelectorAll('.auth-field').forEach(field => {
+            const input = field.querySelector('input');
+            const icon = field.querySelector('.auth-input-icon');
+            const label = field.querySelector('label');
+            if (input && label) input.placeholder = label.textContent.trim();
+            if (input && icon) {
+                const n = input.name;
+                if (n.includes('username')) icon.textContent = '👤';
+                else if (n.includes('email')) icon.textContent = '📧';
+                else if (n.includes('password')) icon.textContent = '🔒';
+            }
+        });
+    });
+    function togglePassword(btn) {
+        const input = btn.parentElement.querySelector('input');
+        if (input.type === 'password') { input.type = 'text'; btn.textContent = '🙈'; }
+        else { input.type = 'password'; btn.textContent = '👁️'; }
+    }
+</script>
+
+<!-- Dark Mode Toggle -->
+<button class="dark-toggle" id="darkToggle" onclick="toggleDarkMode()" title="Toggle dark mode">
+    <span class="toggle-icon" id="toggleIcon">🌙</span>
+</button>
+<script>
+    function toggleDarkMode() {
+        var btn = document.getElementById('darkToggle');
+        var icon = document.getElementById('toggleIcon');
+        var html = document.documentElement;
+        var isDark = html.getAttribute('data-theme') === 'dark';
+
+        btn.classList.add('animating', 'ripple');
+        setTimeout(function() { btn.classList.remove('animating', 'ripple'); }, 600);
+
+        html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+        localStorage.setItem('theme', isDark ? 'light' : 'dark');
+        icon.textContent = isDark ? '🌙' : '☀️';
+    }
+    (function() {
+        var saved = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', saved);
+        var icon = document.getElementById('toggleIcon');
+        if (icon) icon.textContent = saved === 'dark' ? '☀️' : '🌙';
+    })();
+</script>
+{% endblock %}

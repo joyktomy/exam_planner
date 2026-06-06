@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Terms & Conditions — ExamPlanner{% endblock %}
+{% block content %}
+<div class="stu-topbar">
+    <div class="greeting">
+        <h1>📜 Terms & Conditions</h1>
+        <p>Last updated: February 2026</p>
+    </div>
+    <div class="topbar-actions">
+        <a href="{% url 'dashboard' %}" class="topbar-btn topbar-btn-primary">Dashboard</a>
+    </div>
+</div>
+
+<div class="legal-card">
+    <h2>1. Acceptance of Terms</h2>
+    <p>By using ExamPlanner AI, you agree to these Terms & Conditions. If you do not agree, please do not use the
+        service.</p>
+
+    <h2>2. Description of Service</h2>
+    <p>ExamPlanner AI is an AI-powered exam preparation platform that provides:</p>
+    <ul>
+        <li>Personalized study plans based on your exam schedule</li>
+        <li>AI-generated practice tests and question prediction</li>
+        <li>Syllabus analysis and topic extraction</li>
+        <li>AI chatbot for study assistance</li>
+        <li>Progress tracking and analytics</li>
+    </ul>
+
+    <h2>3. User Accounts</h2>
+    <p>You are responsible for maintaining the confidentiality of your account credentials. You must provide accurate
+        information during registration.</p>
+
+    <h2>4. User Content</h2>
+    <p>You retain ownership of all content you upload (syllabi, question papers, images). We use your uploaded materials
+        solely to provide personalized AI-generated study content.</p>
+
+    <h2>5. AI-Generated Content</h2>
+    <p>AI-generated questions, study plans, and chatbot responses are provided as study aids only. They should not be
+        considered as guaranteed exam content. Always supplement AI suggestions with your own study materials.</p>
+
+    <h2>6. Acceptable Use</h2>
+    <p>You agree not to:</p>
+    <ul>
+        <li>Share exam answers or engage in academic dishonesty</li>
+        <li>Upload copyrighted materials without permission</li>
+        <li>Attempt to reverse-engineer or misuse the AI systems</li>
+        <li>Use the platform for any illegal purpose</li>
+    </ul>
+
+    <h2>7. Limitation of Liability</h2>
+    <p>ExamPlanner AI is provided "as is." We do not guarantee exam success or the accuracy of AI-generated content. Use
+        at your own discretion.</p>
+
+    <h2>8. Changes to Terms</h2>
+    <p>We may update these terms at any time. Continued use of the service constitutes acceptance of updated terms.</p>
+
+    <h2>9. Contact</h2>
+    <p>For questions about these terms, contact us through the Report Issue feature in the app.</p>
+</div>
+
+<style>
+    .legal-card {
+        background: var(--stu-card-bg);
+        border: 1px solid var(--stu-border);
+        border-radius: var(--stu-radius);
+        padding: 2rem;
+    }
+
+    .legal-card h2 {
+        font-size: 1rem;
+        font-weight: 700;
+        margin: 1.5rem 0 0.5rem;
+        color: var(--stu-primary);
+    }
+
+    .legal-card h2:first-child {
+        margin-top: 0;
+    }
+
+    .legal-card p {
+        font-size: 0.88rem;
+        line-height: 1.7;
+        color: var(--stu-text);
+        margin-bottom: 0.5rem;
+    }
+
+    .legal-card ul {
+        padding-left: 1.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .legal-card li {
+        font-size: 0.85rem;
+        line-height: 1.7;
+        margin-bottom: 0.25rem;
+    }
+</style>
+{% endblock %}

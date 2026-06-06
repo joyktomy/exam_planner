@@ -1,0 +1,383 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Test — {{ test.subject.name }} — ExamPlanner AI{% endblock %}
+
+{% block content %}
+<div class="stu-topbar">
+    <div class="greeting">
+        <h1>{{ test.subject.name }} Test</h1>
+        <p>Total: 50 marks · 7 questions · Parts A, B, C</p>
+    </div>
+    <div class="topbar-actions">
+        <span class="timer-badge" id="timer">30:00</span>
+    </div>
+</div>
+
+<form method="post" id="testForm">
+    {% csrf_token %}
+
+    <!-- Part A -->
+    <div class="part-header">
+        <span class="part-label">Part A</span>
+        <span class="part-info">3 marks each · 3 questions</span>
+    </div>
+    {% for q in part_a %}
+    <div class="question-card" id="qcard-{{ q.id }}">
+        <div class="q-top">
+            <span class="q-num">A{{ forloop.counter }}</span>
+            <span class="q-source" data-s="{{ q.source }}">{{ q.get_source_display }}</span>
+            <span class="q-marks">{{ q.marks }} marks</span>
+        </div>
+        <p class="q-text">{{ q.question_text }}</p>
+        <div class="options-grid">
+            <label class="option-label">
+                <input type="radio" name="question_{{ q.id }}" value="A">
+                <span class="opt-badge">A</span>
+                <span class="opt-text">{{ q.option_a }}</span>
+            </label>
+            <label class="option-label">
+                <input type="radio" name="question_{{ q.id }}" value="B">
+                <span class="opt-badge">B</span>
+                <span class="opt-text">{{ q.option_b }}</span>
+            </label>
+            <label class="option-label">
+                <input type="radio" name="question_{{ q.id }}" value="C">
+                <span class="opt-badge">C</span>
+                <span class="opt-text">{{ q.option_c }}</span>
+            </label>
+            <label class="option-label">
+                <input type="radio" name="question_{{ q.id }}" value="D">
+                <span class="opt-badge">D</span>
+                <span class="opt-text">{{ q.option_d }}</span>
+            </label>
+        </div>
+    </div>
+    {% endfor %}
+
+    <!-- Part B -->
+    <div class="part-header">
+        <span class="part-label">Part B</span>
+        <span class="part-info">7 marks each · 3 questions</span>
+    </div>
+    {% for q in part_b %}
+    <div class="question-card" id="qcard-{{ q.id }}">
+        <div class="q-top">
+            <span class="q-num">B{{ forloop.counter }}</span>
+            <span class="q-source" data-s="{{ q.source }}">{{ q.get_source_display }}</span>
+            <span class="q-marks">{{ q.marks }} marks</span>
+        </div>
+        <p class="q-text">{{ q.question_text }}</p>
+        <div class="options-grid">
+            <label class="option-label">
+                <input type="radio" name="question_{{ q.id }}" value="A">
+                <span class="opt-badge">A</span>
+                <span class="opt-text">{{ q.option_a }}</span>
+            </label>
+            <label class="option-label">
+                <input type="radio" name="question_{{ q.id }}" value="B">
+                <span class="opt-badge">B</span>
+                <span class="opt-text">{{ q.option_b }}</span>
+            </label>
+            <label class="option-label">
+                <input type="radio" name="question_{{ q.id }}" value="C">
+                <span class="opt-badge">C</span>
+                <span class="opt-text">{{ q.option_c }}</span>
+            </label>
+            <label class="option-label">
+                <input type="radio" name="question_{{ q.id }}" value="D">
+                <span class="opt-badge">D</span>
+                <span class="opt-text">{{ q.option_d }}</span>
+            </label>
+        </div>
+    </div>
+    {% endfor %}
+
+    <!-- Part C -->
+    <div class="part-header part-header-c">
+        <span class="part-label">Part C</span>
+        <span class="part-info">20 marks · 1 question</span>
+    </div>
+    {% for q in part_c %}
+    <div class="question-card qcard-c" id="qcard-{{ q.id }}">
+        <div class="q-top">
+            <span class="q-num">C{{ forloop.counter }}</span>
+            <span class="q-source" data-s="{{ q.source }}">{{ q.get_source_display }}</span>
+            <span class="q-marks">{{ q.marks }} marks</span>
+        </div>
+        <p class="q-text">{{ q.question_text }}</p>
+        <div class="options-grid">
+            <label class="option-label">
+                <input type="radio" name="question_{{ q.id }}" value="A">
+                <span class="opt-badge">A</span>
+                <span class="opt-text">{{ q.option_a }}</span>
+            </label>
+            <label class="option-label">
+                <input type="radio" name="question_{{ q.id }}" value="B">
+                <span class="opt-badge">B</span>
+                <span class="opt-text">{{ q.option_b }}</span>
+            </label>
+            <label class="option-label">
+                <input type="radio" name="question_{{ q.id }}" value="C">
+                <span class="opt-badge">C</span>
+                <span class="opt-text">{{ q.option_c }}</span>
+            </label>
+            <label class="option-label">
+                <input type="radio" name="question_{{ q.id }}" value="D">
+                <span class="opt-badge">D</span>
+                <span class="opt-text">{{ q.option_d }}</span>
+            </label>
+        </div>
+    </div>
+    {% endfor %}
+
+    <div class="submit-row">
+        <span class="answered-count" id="answeredCount">0/7 answered</span>
+        <button type="submit" class="submit-btn">Submit Test</button>
+    </div>
+</form>
+
+<style>
+    .timer-badge {
+        background: linear-gradient(135deg, #EF4444, #F97316);
+        color: #fff;
+        font-weight: 800;
+        padding: 0.5rem 1.2rem;
+        border-radius: 50px;
+        font-size: 1rem;
+        letter-spacing: 1px;
+        animation: pulse-timer 2s infinite;
+    }
+
+    @keyframes pulse-timer {
+
+        0%,
+        100% {
+            box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+        }
+
+        50% {
+            box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+        }
+    }
+
+    .part-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem 1.25rem;
+        margin: 1.5rem 0 0.75rem;
+        background: linear-gradient(135deg, var(--stu-primary), var(--stu-secondary));
+        border-radius: var(--stu-radius);
+        color: #fff;
+    }
+
+    .part-header-c {
+        background: linear-gradient(135deg, #F59E0B, #EF4444);
+    }
+
+    .part-label {
+        font-weight: 800;
+        font-size: 1.1rem;
+        letter-spacing: 1px;
+    }
+
+    .part-info {
+        font-size: 0.82rem;
+        opacity: 0.85;
+    }
+
+    .question-card {
+        background: var(--stu-card-bg);
+        border: 1px solid var(--stu-border);
+        border-radius: var(--stu-radius);
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+        transition: border-color 0.2s;
+    }
+
+    .question-card.answered {
+        border-color: var(--stu-primary);
+    }
+
+    .qcard-c {
+        border-width: 2px;
+    }
+
+    .q-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.75rem;
+    }
+
+    .q-num {
+        font-weight: 800;
+        font-size: 0.88rem;
+        color: var(--stu-primary);
+        background: rgba(99, 102, 241, 0.1);
+        padding: 0.25rem 0.6rem;
+        border-radius: 6px;
+    }
+
+    .q-marks {
+        font-size: 0.78rem;
+        color: var(--stu-text-muted);
+        font-weight: 600;
+    }
+
+    .q-source {
+        font-size: 0.68rem;
+        font-weight: 600;
+        padding: 0.15rem 0.5rem;
+        border-radius: 20px;
+        letter-spacing: 0.3px;
+    }
+
+    .src-py {
+        background: rgba(245, 158, 11, 0.12);
+        color: #D97706;
+    }
+
+    .src-ai {
+        background: rgba(99, 102, 241, 0.12);
+        color: var(--stu-primary);
+    }
+
+    .q-text {
+        font-size: 0.95rem;
+        line-height: 1.6;
+        margin-bottom: 1rem;
+    }
+
+    .options-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.6rem;
+    }
+
+    .option-label {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.7rem 1rem;
+        background: var(--stu-bg);
+        border: 1px solid var(--stu-border);
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .option-label:hover {
+        border-color: var(--stu-primary);
+        background: rgba(99, 102, 241, 0.05);
+    }
+
+    .option-label input {
+        display: none;
+    }
+
+    .option-label input:checked~.opt-badge {
+        background: var(--stu-primary);
+        color: #fff;
+    }
+
+    .option-label input:checked~.opt-text {
+        color: var(--stu-primary);
+        font-weight: 600;
+    }
+
+    .opt-badge {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.78rem;
+        background: var(--stu-border);
+        color: var(--stu-text-muted);
+        flex-shrink: 0;
+        transition: all 0.2s;
+    }
+
+    .opt-text {
+        font-size: 0.88rem;
+    }
+
+    .submit-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 1.5rem;
+        padding: 1rem 0;
+    }
+
+    .answered-count {
+        font-size: 0.88rem;
+        color: var(--stu-text-muted);
+        font-weight: 600;
+    }
+
+    .submit-btn {
+        background: linear-gradient(135deg, var(--stu-primary), var(--stu-secondary));
+        color: #fff;
+        border: none;
+        padding: 0.75rem 2rem;
+        border-radius: 50px;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .submit-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+    }
+
+    @media (max-width: 768px) {
+        .options-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<script>
+    // Timer
+    var timeLeft = 30 * 60;
+    var timerEl = document.getElementById('timer');
+    var interval = setInterval(function () {
+        timeLeft--;
+        var m = Math.floor(timeLeft / 60);
+        var s = timeLeft % 60;
+        timerEl.textContent = m + ':' + (s < 10 ? '0' : '') + s;
+        if (timeLeft <= 0) {
+            clearInterval(interval);
+            document.getElementById('testForm').submit();
+        }
+    }, 1000);
+
+    // Track answered
+    var radios = document.querySelectorAll('input[type=radio]');
+    radios.forEach(function (r) {
+        r.addEventListener('change', function () {
+            this.closest('.question-card').classList.add('answered');
+            var answered = document.querySelectorAll('.question-card.answered').length;
+            document.getElementById('answeredCount').textContent = answered + '/7 answered';
+        });
+    });
+    // Source badges
+    document.querySelectorAll('.q-source').forEach(function (el) {
+        var s = el.getAttribute('data-s');
+        if (s === 'previous_year') {
+            el.classList.add('src-py');
+            el.textContent = '\ud83d\udcc4 Previous Year';
+        } else {
+            el.classList.add('src-ai');
+            el.textContent = '\ud83e\udd16 AI Generated';
+        }
+    });
+</script>
+{% endblock %}

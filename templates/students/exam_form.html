@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}New Exam — ExamPlanner AI{% endblock %}
+
+{% block content %}
+<div class="stu-topbar">
+    <div class="greeting">
+        <h1>📝 Setup New Exam</h1>
+        <p>Enter your exam details to get a personalized study plan.</p>
+    </div>
+    <div class="topbar-actions">
+        <a href="{% url 'dashboard' %}" class="topbar-btn topbar-btn-secondary">← Back to Dashboard</a>
+    </div>
+</div>
+
+<div style="max-width: 700px;">
+    <div class="stu-card">
+        <div class="stu-card-header">
+            <h3>📋 Exam Details</h3>
+        </div>
+        <div class="stu-card-body">
+            <form method="post" id="examForm">
+                {% csrf_token %}
+
+                {% if form.errors %}
+                <div
+                    style="background: var(--stu-danger-light); border: 1px solid rgba(239,68,68,0.2); border-radius: var(--stu-radius-sm); padding: 0.75rem 1rem; margin-bottom: 1.25rem; color: #991B1B; font-size: 0.85rem;">
+                    Please fix the errors below.
+                </div>
+                {% endif %}
+
+                <!-- Exam Name -->
+                <div class="form-field">
+                    <label class="field-label">{{ form.name.label }}</label>
+                    <div class="field-input-wrap">
+                        <span class="field-icon">📝</span>
+                        {{ form.name }}
+                    </div>
+                    {% if form.name.errors %}<div class="field-error">{{ form.name.errors.0 }}</div>{% endif %}
+                </div>
+
+                <!-- Exam Date -->
+                <div class="form-field">
+                    <label class="field-label">{{ form.date.label }}</label>
+                    <div class="field-input-wrap">
+                        <span class="field-icon">📅</span>
+                        {{ form.date }}
+                    </div>
+                    {% if form.date.errors %}<div class="field-error">{{ form.date.errors.0 }}</div>{% endif %}
+                </div>
+
+                <!-- Schedule Mode -->
+                <div class="form-field">
+                    <label class="field-label">{{ form.schedule_mode.label }}</label>
+                    <div class="mode-cards">
+                        <label class="mode-card" data-mode="time">
+                            <input type="radio" name="schedule_mode" value="time" id="mode_time">
+                            <div class="mode-card-inner">
+                                <span class="mode-icon">⏰</span>
+                                <strong>Time Based</strong>
+                                <p>Distribute study time equally across subjects</p>
+                            </div>
+                        </label>
+                        <label class="mode-card" data-mode="difficulty">
+                            <input type="radio" name="schedule_mode" value="difficulty" id="mode_difficulty">
+                            <div class="mode-card-inner">
+                                <span class="mode-icon">🧠</span>
+                                <strong>Tough Subject First</strong>
+                                <p>Prioritize subjects by difficulty (analyzed from papers)</p>
+                            </div>
+                        </label>
+                        <label class="mode-card" data-mode="both">
+                            <input type="radio" name="schedule_mode" value="both" id="mode_both">
+                            <div class="mode-card-inner">
+                                <span class="mode-icon">⚡</span>
+                                <strong>Combined</strong>
+                                <p>Balance time + difficulty for optimal results</p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Hours per day -->
+                <div class="form-field">
+                    <label class="field-label">{{ form.hours_per_day.label }}</label>
+                    <div class="field-input-wrap">
+                        <span class="field-icon">🕐</span>
+                        {{ form.hours_per_day }}
+                    </div>
+                    <span class="field-help">How many hours can you study per day?</span>
+                </div>
+
+                <button type="submit" class="submit-btn">
+                    Create Exam & Add Subjects →
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Set default schedule mode (avoids template tag splitting issue)
+    (function () {
+        var mode = '{{ form.schedule_mode.value|default:"time" }}';
+        var radio = document.querySelector('input[name="schedule_mode"][value="' + mode + '"]');
+        if (radio) radio.checked = true;
+        else document.getElementById('mode_time').checked = true;
+    })();
+</script>
+
+<style>
+    /* ── Form field styles ── */
+    .form-field {
+        margin-bottom: 1.5rem;
+    }
+
+    .field-label {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: var(--stu-text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.5rem;
+    }
+
+    .field-input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .field-icon {
+        position: absolute;
+        left: 14px;
+        font-size: 1rem;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .field-input-wrap input,
+    .field-input-wrap select {
+        width: 100%;
+        padding: 0.8rem 1rem 0.8rem 2.75rem;
+        background: #F8FAFC;
+        border: 1.5px solid var(--stu-border);
+        border-radius: var(--stu-radius-sm);
+        color: var(--stu-text);
+        font-size: 0.95rem;
+        font-family: 'Outfit', sans-serif;
+        outline: none;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        box-sizing: border-box;
+    }
+
+    .field-input-wrap input:focus,
+    .field-input-wrap select:focus {
+        border-color: var(--stu-primary);
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        background: #fff;
+    }
+
+    .field-error {
+        color: var(--stu-danger);
+        font-size: 0.78rem;
+        margin-top: 0.4rem;
+    }
+
+    .field-help {
+        font-size: 0.78rem;
+        color: var(--stu-text-muted);
+        margin-top: 0.3rem;
+        display: block;
+    }
+
+    /* ── Mode selection cards ── */
+    .mode-cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.75rem;
+    }
+
+    .mode-card {
+        cursor: pointer;
+    }
+
+    .mode-card input {
+        display: none;
+    }
+
+    .mode-card-inner {
+        border: 2px solid var(--stu-border);
+        border-radius: var(--stu-radius-sm);
+        padding: 1rem;
+        text-align: center;
+        transition: all 0.2s;
+    }
+
+    .mode-card-inner .mode-icon {
+        font-size: 1.5rem;
+        display: block;
+        margin-bottom: 0.5rem;
+    }
+
+    .mode-card-inner strong {
+        font-size: 0.82rem;
+        color: var(--stu-text);
+        display: block;
+        margin-bottom: 0.3rem;
+    }
+
+    .mode-card-inner p {
+        font-size: 0.72rem;
+        color: var(--stu-text-muted);
+        margin: 0;
+        line-height: 1.3;
+    }
+
+    .mode-card input:checked+.mode-card-inner {
+        border-color: var(--stu-primary);
+        background: var(--stu-primary-light);
+    }
+
+    .mode-card:hover .mode-card-inner {
+        border-color: var(--stu-primary);
+    }
+
+    /* ── Submit button ── */
+    .submit-btn {
+        width: 100%;
+        padding: 0.85rem;
+        background: linear-gradient(135deg, var(--stu-primary), var(--stu-secondary));
+        border: none;
+        border-radius: 60px;
+        color: #fff;
+        font-size: 1rem;
+        font-weight: 700;
+        font-family: 'Outfit', sans-serif;
+        cursor: pointer;
+        box-shadow: 0 8px 28px rgba(99, 102, 241, 0.3);
+        transition: all 0.3s;
+        margin-top: 0.5rem;
+    }
+
+    .submit-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 40px rgba(99, 102, 241, 0.45);
+    }
+
+    @media (max-width: 600px) {
+        .mode-cards {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}

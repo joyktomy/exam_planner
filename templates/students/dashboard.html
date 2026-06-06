@@ -1,0 +1,1335 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard — ExamPlanner AI{% endblock %}
+
+{% block content %}
+<!-- ═══ Top Bar ═══ -->
+<div class="stu-topbar">
+    <div class="greeting">
+        <h1>Hey, {{ user.username }}! 👋</h1>
+        <p>Here's your study overview for today.</p>
+    </div>
+    <div class="topbar-actions">
+        <!-- Notification Bell -->
+        <div class="notif-wrap">
+            <button class="notif-bell" id="notifBell"
+                onclick="document.getElementById('notifDrop').classList.toggle('show')">
+                🔔
+                {% if notif_count %}<span class="notif-badge">{{ notif_count }}</span>{% endif %}
+            </button>
+            <div class="notif-dropdown" id="notifDrop">
+                <div class="notif-title">Notifications</div>
+                {% for cd in exam_countdowns %}
+                <div class="notif-item">
+                    <span class="notif-icon">📅</span>
+                    <span>{{ cd.name }} in <strong>{{ cd.days }} days</strong></span>
+                </div>
+                {% endfor %}
+                {% for task in focus_tasks %}
+                <div class="notif-item">
+                    <span class="notif-icon">📋</span>
+                    <span>Pending: {{ task.subject.name }}</span>
+                </div>
+                {% endfor %}
+                {% if not exam_countdowns and not focus_tasks %}
+                <div class="notif-item" style="color:var(--stu-text-muted);">No new notifications</div>
+                {% endif %}
+            </div>
+        </div>
+        <a href="{% url 'progress' %}" class="topbar-btn topbar-btn-secondary">
+            📊 Progress
+        </a>
+        <a href="{% url 'exam_create' %}" class="topbar-btn topbar-btn-primary">
+            ➕ New Exam
+        </a>
+        <a href="{% url 'start_test' %}" class="topbar-btn topbar-btn-secondary">
+            🧪 Take Test
+        </a>
+    </div>
+</div>
+
+<!-- ═══ Motivational Quote ═══ -->
+<div class="quote-banner">
+    <div class="quote-text">"{{ quote }}"</div>
+    <div class="quote-author">— {{ quote_author }}</div>
+</div>
+
+<!-- ═══ Stat Cards ═══ -->
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-icon indigo">📅</div>
+        <div class="stat-info">
+            <h4>Next Exam</h4>
+            <p class="stat-value" id="countdownValue">
+                {% if exams %}
+                <span id="daysLeft" data-date="{{ next_exam_date|date:'Y-m-d' }}">—</span>
+                {% else %}
+                —
+                {% endif %}
+            </p>
+            <p class="stat-sub">{% if exams %}{{ exams.0.name }}{% else %}No exams set{% endif %}</p>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon green">📈</div>
+        <div class="stat-info">
+            <h4>Study Progress</h4>
+            <p class="stat-value">{{ progress_pct|default:"0" }}%</p>
+            <div class="progress-bar" style="margin-top: 0.4rem;">
+                <div class="progress-fill indigo" style="width: {{ progress_pct|default:'0' }}%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon amber">🔥</div>
+        <div class="stat-info">
+            <h4>Study Streak</h4>
+            <p class="stat-value">{{ streak|default:"0" }} Days</p>
+            <p class="stat-sub">Keep going!</p>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon red">🎯</div>
+        <div class="stat-info">
+            <h4>Last Test</h4>
+            <p class="stat-value">
+                {% if recent_tests %}{{ recent_tests.0.score|floatformat:0 }}%{% else %}—{% endif %}
+            </p>
+            <p class="stat-sub">
+                {% if recent_tests %}{{ recent_tests.0.date|date:"M d" }}{% else %}No tests yet{% endif %}
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ Quick Actions ═══ -->
+<div class="quick-actions">
+    <a href="{% url 'exam_create' %}" class="qa-btn">
+        <div class="qa-icon indigo">📝</div>
+        <span>Upload Exam</span>
+    </a>
+    <a href="{% url 'start_test' %}" class="qa-btn">
+        <div class="qa-icon green">🧪</div>
+        <span>Take Test</span>
+    </a>
+    <a href="{% url 'chat' %}" class="qa-btn">
+        <div class="qa-icon violet">🤖</div>
+        <span>AI Chatbot</span>
+    </a>
+    <a href="{% url 'dashboard' %}#analytics" class="qa-btn">
+        <div class="qa-icon amber">📊</div>
+        <span>Analytics</span>
+    </a>
+</div>
+
+<!-- ═══ Today's Focus + Exam Countdowns Row ═══ -->
+<div class="focus-row">
+    <!-- Today's Focus -->
+    <div class="focus-card">
+        <div class="focus-header">
+            <span>🎯 Today's Focus</span>
+            <span class="focus-count">{{ focus_tasks|length }} priorities</span>
+        </div>
+        {% if focus_tasks %}
+        {% for task in focus_tasks %}
+        <div class="focus-item">
+            <span class="focus-dot"></span>
+            <span>{{ task.subject.name }}{% if task.topic %} — {{ task.topic }}{% endif %}</span>
+            <span class="focus-hrs">{{ task.hours }}h</span>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="focus-item" style="color:var(--stu-text-muted);">All caught up! 🎉</div>
+        {% endif %}
+    </div>
+
+    <!-- Exam Countdowns -->
+    <div class="countdown-cards">
+        {% for cd in exam_countdowns %}
+        <a href="{% url 'exam_detail' cd.pk %}" class="cd-card">
+            <div class="cd-days">{{ cd.days }}<small>d</small></div>
+            <div class="cd-info">
+                <div class="cd-name">{{ cd.name }}</div>
+                <div class="cd-date">{{ cd.date|date:"M d" }}</div>
+            </div>
+        </a>
+        {% empty %}
+        <div class="cd-card cd-empty">No upcoming exams</div>
+        {% endfor %}
+    </div>
+
+    <!-- Pomodoro Timer -->
+    <div class="pomo-card">
+        <div class="pomo-header">🍅 Pomodoro</div>
+        <div class="pomo-time" id="pomoTime">25:00</div>
+        <div class="pomo-btns">
+            <button class="pomo-btn" id="pomoStart" onclick="pomoToggle()">▶ Start</button>
+            <button class="pomo-btn pomo-reset" onclick="pomoReset()">↺</button>
+        </div>
+        <div class="pomo-label" id="pomoLabel">Focus Time</div>
+    </div>
+</div>
+
+<!-- ═══ Main Content Grid ═══ -->
+<div class="content-grid">
+    <!-- Left: Today's Study Plan -->
+    <div class="stu-card">
+        <div class="stu-card-header">
+            <h3>📋 Today's Study Plan</h3>
+            {% if study_plans %}
+            <span class="card-badge">{{ study_plans|length }} tasks</span>
+            {% endif %}
+        </div>
+        <div class="stu-card-body">
+            {% if study_plans_with_portions %}
+            <ul class="task-list" id="todayPlanList">
+                {% for entry in study_plans_with_portions %}
+                {% with plan=entry.plan portions=entry.portions %}
+                <li class="task-accordion-item {% if plan.completed %}completed{% endif %}" id="plan-item-{{ plan.id }}">  
+                    <!-- Accordion Header (click to expand) -->
+                    <div class="task-header" onclick="toggleAccordion({{ plan.id }})">
+                        <div class="task-header-left">
+                            <span class="accordion-arrow" id="arrow-{{ plan.id }}">▶</span>
+                            <div class="task-header-info">
+                                <span class="task-name">{{ plan.subject.name }}</span>
+                                <span class="task-meta-inline">
+                                    {% if plan.revision %}🔄 Revision{% else %}📖 Study{% endif %} · {{ plan.hours }}h · {{ portions|length }} slot{{ portions|length|pluralize }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="task-header-right">
+                            <span class="task-status-badge {% if plan.completed %}done{% else %}pending{% endif %}">
+                                {% if plan.completed %}✅ Done{% else %}⏳ Pending{% endif %}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Accordion Body -->
+                    <div class="task-accordion-body" id="body-{{ plan.id }}">
+
+                        {% for portion in portions %}
+                        <div class="portion-slot" id="slot-{{ plan.id }}-{{ portion.slot_index }}">
+
+                            <!-- Slot header -->
+                            <div class="portion-header">
+                                <span class="portion-label">{{ portion.label }} {{ portion.duration }}hr</span>
+                                <div style="display:flex; align-items:center; gap:0.5rem;">
+                                    <span class="portion-topic-count">{{ portion.topics|length }} topic{{ portion.topics|length|pluralize }}</span>
+                                    <!-- Per-slot checkbox (saved to localStorage) -->
+                                    <label class="slot-check-label" title="Mark this slot done">
+                                        <input type="checkbox" class="slot-checkbox"
+                                            id="slotck-{{ plan.id }}-{{ portion.slot_index }}"
+                                            onchange="toggleSlot(this, {{ plan.id }}, {{ portion.slot_index }})">
+                                        <span class="slot-check-text">Done</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Topics from syllabus -->
+                            <div class="portion-topics">
+                                {% for topic in portion.topics %}
+                                <span class="portion-topic-pill">{{ topic }}</span>
+                                {% endfor %}
+                            </div>
+
+                            <!-- Questions from previous papers (matched to this slot) -->
+                            {% if portion.questions %}
+                            <div class="slot-questions">
+                                <div class="slot-q-header">📝 Questions from Previous Papers:</div>
+                                <ol class="qp-question-list">
+                                    {% for q in portion.questions %}
+                                    <li class="qp-question-item">{{ q }}</li>
+                                    {% endfor %}
+                                </ol>
+                            </div>
+                            {% endif %}
+
+                        </div>
+                        {% endfor %}
+
+                        <!-- Global: timer + mark whole plan complete -->
+                        <div class="task-action-row">
+                            <div class="task-timer">
+                                <button class="timer-btn" onclick="toggleTimer(this)" title="Start/Stop Timer">▶</button>
+                                <span class="timer-display">00:00</span>
+                            </div>
+                            <form method="post" action="{% url 'toggle_task' plan.id %}" class="task-check-form">
+                                {% csrf_token %}
+                                <label class="checkbox-label">
+                                    <input type="checkbox" class="task-check-box"
+                                        {% if plan.completed %}checked{% endif %}
+                                        onchange="this.form.submit()">
+                                    <span class="checkbox-text">{% if plan.completed %}Mark Incomplete{% else %}Mark Complete{% endif %}</span>
+                                </label>
+                            </form>
+                        </div>
+                    </div>
+
+                </li>
+                {% endwith %}
+                {% endfor %}
+
+            </ul>
+
+            <!-- Take Today's Test button -->
+            <div class="today-test-wrap">
+                {% if today_has_completed %}
+                <a href="{% url 'start_today_test' %}" class="today-test-btn today-test-btn-active">
+                    🧪 Take Today's Test
+                    <span class="today-test-sub">Based on completed portions</span>
+                </a>
+                {% else %}
+                <div class="today-test-btn today-test-btn-locked" title="Complete at least one portion to unlock the test">
+                    🔒 Take Today's Test
+                    <span class="today-test-sub">Complete a portion to unlock</span>
+                </div>
+                {% endif %}
+            </div>
+
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">📋</div>
+                <p>No study plan for today.<br>Create an exam and generate your AI study plan!</p>
+                <a href="{% url 'exam_create' %}">➕ Create Exam</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right: Exams + Chart -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <!-- Upcoming Exams -->
+        <div class="stu-card">
+            <div class="stu-card-header">
+                <h3>📚 Your Exams</h3>
+                <span class="card-badge">{{ exams|length }}</span>
+            </div>
+            <div class="stu-card-body">
+                {% if exams %}
+                {% for exam in exams %}
+                <div class="exam-item-wrap">
+                    <a href="{% url 'exam_detail' exam.pk %}" class="exam-item" style="text-decoration: none; flex:1;">
+                        <div class="exam-dot later"></div>
+                        <div class="exam-info">
+                            <p class="exam-name">{{ exam.name }}</p>
+                            <span class="exam-date">{{ exam.date|date:"M d, Y" }}</span>
+                        </div>
+                        <span class="exam-days later">→</span>
+                    </a>
+                    <!-- Delete button -->
+                    <form method="post" action="{% url 'delete_exam' exam.pk %}" class="exam-delete-form"
+                        onsubmit="return confirm('Delete exam \'{{ exam.name }}\' and all its data? This cannot be undone.')">
+                        {% csrf_token %}
+                        <button type="submit" class="exam-delete-btn" title="Delete exam">🗑️</button>
+                    </form>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">📚</div>
+                    <p>No exams yet</p>
+                    <a href="{% url 'exam_create' %}">➕ Add Exam</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Performance Chart -->
+        <div class="stu-card" id="analytics">
+            <div class="stu-card-header">
+                <h3>📈 Performance</h3>
+            </div>
+            <div class="stu-card-body">
+                <div class="chart-wrap">
+                    <canvas id="performanceChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ Achievements ═══ -->
+<div class="stu-card" style="margin-top:1.25rem;">
+    <div class="stu-card-header">
+        <h3>🏆 Achievements</h3>
+        <span class="card-badge">{{ badge_count }} earned</span>
+    </div>
+    <div class="stu-card-body">
+        <div class="badge-grid" id="badgeGrid">
+            {% for code, label in all_badges %}
+            <div class="badge-item {% for b in badges %}{% if b.badge == code %}earned{% endif %}{% endfor %}"
+                data-label="{{ label }}">
+                <div class="badge-emoji"></div>
+                <div class="badge-name"></div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+<script>
+    // ── Badge labels ──
+    document.querySelectorAll('#badgeGrid .badge-item').forEach(function (item) {
+        var label = item.getAttribute('data-label') || '';
+        var emoji = label.substring(0, label.indexOf(' '));
+        var name = label.substring(label.indexOf(' ') + 1);
+        item.querySelector('.badge-emoji').textContent = emoji;
+        item.querySelector('.badge-name').textContent = name;
+    });
+
+    // ── Accordion toggle for Today's Study Plan ──
+    window.toggleAccordion = function (planId) {
+        var body = document.getElementById('body-' + planId);
+        var arrow = document.getElementById('arrow-' + planId);
+        if (!body) return;
+        var isOpen = body.classList.contains('open');
+        // Close all others
+        document.querySelectorAll('.task-accordion-body.open').forEach(function (el) {
+            el.classList.remove('open');
+        });
+        document.querySelectorAll('.accordion-arrow.open').forEach(function (el) {
+            el.classList.remove('open');
+        });
+        // Toggle clicked one
+        if (!isOpen) {
+            body.classList.add('open');
+            if (arrow) arrow.classList.add('open');
+        }
+    };
+
+    // Auto-open the first plan accordion on page load
+    (function () {
+        var first = document.querySelector('.task-accordion-body');
+        var firstArrow = document.querySelector('.accordion-arrow');
+        if (first) { first.classList.add('open'); }
+        if (firstArrow) { firstArrow.classList.add('open'); }
+    })();
+
+
+    // ── Countdown to next exam ──
+    (function () {
+        const el = document.getElementById('daysLeft');
+        if (el) {
+            const examDate = new Date(el.dataset.date);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const diff = Math.ceil((examDate - today) / (1000 * 60 * 60 * 24));
+            el.textContent = diff > 0 ? diff + 'd' : 'Today!';
+        }
+    })();
+
+    // ── Study timer ──
+    window.toggleTimer = function (btn) {
+        const display = btn.nextElementSibling;
+        if (btn.dataset.running === 'true') {
+            // Stop
+            clearInterval(parseInt(btn.dataset.interval));
+            btn.dataset.running = 'false';
+            btn.textContent = '▶';
+            btn.classList.remove('running');
+        } else {
+            // Start
+            btn.dataset.running = 'true';
+            btn.textContent = '⏸';
+            btn.classList.add('running');
+            let seconds = parseInt(btn.dataset.seconds || '0');
+            btn.dataset.interval = setInterval(function () {
+                seconds++;
+                btn.dataset.seconds = seconds;
+                const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+                const s = String(seconds % 60).padStart(2, '0');
+                display.textContent = m + ':' + s;
+            }, 1000);
+        }
+    };
+
+    // ── Performance Chart ──
+    (function () {
+        const ctx = document.getElementById('performanceChart');
+        if (!ctx) return;
+        const labels = {{ chart_labels|safe }};
+        const scores = {{ chart_scores|safe }};
+        const hours  = {{ chart_hours|safe }};
+        const hasData = {{ chart_has_data|yesno:'true,false' }};
+        if (!hasData) {
+            ctx.parentElement.innerHTML = '<div style="text-align:center;padding:2rem;color:var(--stu-text-muted);font-size:0.85rem;">📊 Complete a study session or take a test to see your chart!</div>';
+            return;
+        }
+        new Chart(ctx.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Study Hours',
+                        data: hours,
+                        borderColor: '#6366F1',
+                        backgroundColor: 'rgba(99,102,241,0.08)',
+                        tension: 0.4,
+                        fill: true,
+                        pointBackgroundColor: '#6366F1',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        yAxisID: 'yHours'
+                    },
+                    {
+                        label: 'Test Score %',
+                        data: scores,
+                        borderColor: '#22c55e',
+                        backgroundColor: 'rgba(34,197,94,0.06)',
+                        tension: 0.4,
+                        fill: false,
+                        pointBackgroundColor: '#22c55e',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        yAxisID: 'yScore'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: true, position: 'top', labels: { font: { family: 'Outfit' }, boxWidth: 12 } }
+                },
+                scales: {
+                    yHours: {
+                        type: 'linear', position: 'left',
+                        beginAtZero: true,
+                        grid: { color: 'rgba(0,0,0,0.04)' },
+                        ticks: { font: { family: 'Outfit' } },
+                        title: { display: true, text: 'Hours', font: { family: 'Outfit', size: 10 } }
+                    },
+                    yScore: {
+                        type: 'linear', position: 'right',
+                        beginAtZero: true, max: 100,
+                        grid: { drawOnChartArea: false },
+                        ticks: { font: { family: 'Outfit' } },
+                        title: { display: true, text: 'Score %', font: { family: 'Outfit', size: 10 } }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { family: 'Outfit' } }
+                    }
+                }
+            }
+        });
+    })();
+
+    // ── Pomodoro Timer ──
+    var pomoRunning = false, pomoInterval = null, pomoSecs = 25 * 60, pomoIsBreak = false;
+    function pomoUpdate() {
+        var m = Math.floor(pomoSecs / 60), s = pomoSecs % 60;
+        document.getElementById('pomoTime').textContent =
+            String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+    window.pomoToggle = function () {
+        var btn = document.getElementById('pomoStart');
+        if (pomoRunning) {
+            clearInterval(pomoInterval); pomoRunning = false;
+            btn.textContent = '▶ Resume';
+        } else {
+            pomoRunning = true; btn.textContent = '⏸ Pause';
+            pomoInterval = setInterval(function () {
+                pomoSecs--; pomoUpdate();
+                if (pomoSecs <= 0) {
+                    clearInterval(pomoInterval); pomoRunning = false;
+                    if (!pomoIsBreak) {
+                        pomoSecs = 5 * 60; pomoIsBreak = true;
+                        document.getElementById('pomoLabel').textContent = '☕ Break Time!';
+                        btn.textContent = '▶ Start Break';
+                    } else {
+                        pomoSecs = 25 * 60; pomoIsBreak = false;
+                        document.getElementById('pomoLabel').textContent = 'Focus Time';
+                        btn.textContent = '▶ Start';
+                    }
+                    pomoUpdate();
+                    if (Notification.permission === 'granted') {
+                        new Notification(pomoIsBreak ? 'Time for a break!' : 'Break over — back to studying!');
+                    }
+                }
+            }, 1000);
+        }
+    };
+    window.pomoReset = function () {
+        clearInterval(pomoInterval); pomoRunning = false; pomoIsBreak = false;
+        pomoSecs = 25 * 60; pomoUpdate();
+        document.getElementById('pomoStart').textContent = '▶ Start';
+        document.getElementById('pomoLabel').textContent = 'Focus Time';
+    };
+    if (Notification.permission === 'default') Notification.requestPermission();
+
+    // ── Close notifications dropdown on outside click ──
+    document.addEventListener('click', function (e) {
+        var drop = document.getElementById('notifDrop');
+        var bell = document.getElementById('notifBell');
+        if (drop && !drop.contains(e.target) && !bell.contains(e.target)) {
+            drop.classList.remove('show');
+        }
+    });
+</script>
+
+<style>
+    /* Quote Banner */
+    .quote-banner {
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(168, 85, 247, 0.08));
+        border: 1px solid rgba(99, 102, 241, 0.15);
+        border-radius: var(--stu-radius);
+        padding: 0.85rem 1.25rem;
+        margin-bottom: 1rem;
+    }
+
+    .quote-text {
+        font-size: 0.9rem;
+        font-style: italic;
+        font-weight: 500;
+    }
+
+    .quote-author {
+        font-size: 0.72rem;
+        color: var(--stu-text-muted);
+        margin-top: 0.25rem;
+    }
+
+    /* Notification Bell */
+    .notif-wrap {
+        position: relative;
+    }
+
+    .notif-bell {
+        background: var(--stu-card-bg);
+        border: 1px solid var(--stu-border);
+        border-radius: 10px;
+        padding: 0.45rem 0.7rem;
+        font-size: 1.1rem;
+        cursor: pointer;
+        position: relative;
+    }
+
+    .notif-badge {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        background: #EF4444;
+        color: #fff;
+        font-size: 0.6rem;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+    }
+
+    .notif-dropdown {
+        display: none;
+        position: absolute;
+        top: 100%;
+        right: 0;
+        background: var(--stu-card-bg);
+        border: 1px solid var(--stu-border);
+        border-radius: var(--stu-radius);
+        width: 280px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        z-index: 100;
+        margin-top: 0.5rem;
+        overflow: hidden;
+    }
+
+    .notif-dropdown.show {
+        display: block;
+    }
+
+    .notif-title {
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid var(--stu-border);
+    }
+
+    .notif-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.6rem 1rem;
+        font-size: 0.78rem;
+        border-bottom: 1px solid var(--stu-border);
+    }
+
+    .notif-item:last-child {
+        border-bottom: none;
+    }
+
+    .notif-icon {
+        font-size: 0.9rem;
+    }
+
+    /* Focus Row */
+    .focus-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr auto;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .focus-card {
+        background: var(--stu-card-bg);
+        border: 1px solid var(--stu-border);
+        border-radius: var(--stu-radius);
+        padding: 1rem;
+    }
+
+    .focus-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.82rem;
+        font-weight: 700;
+        margin-bottom: 0.75rem;
+    }
+
+    .focus-count {
+        font-size: 0.68rem;
+        font-weight: 600;
+        color: var(--stu-primary);
+        background: rgba(99, 102, 241, 0.1);
+        padding: 0.2rem 0.5rem;
+        border-radius: 8px;
+    }
+
+    .focus-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.8rem;
+        padding: 0.4rem 0;
+        border-bottom: 1px solid var(--stu-border);
+    }
+
+    .focus-item:last-child {
+        border-bottom: none;
+    }
+
+    .focus-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--stu-primary);
+        flex-shrink: 0;
+    }
+
+    .focus-hrs {
+        margin-left: auto;
+        font-weight: 700;
+        color: var(--stu-primary);
+        font-size: 0.75rem;
+    }
+
+    /* Countdown Cards */
+    .countdown-cards {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .cd-card {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        background: var(--stu-card-bg);
+        border: 1px solid var(--stu-border);
+        border-radius: var(--stu-radius);
+        padding: 0.7rem 1rem;
+        text-decoration: none;
+        color: inherit;
+        transition: all 0.2s;
+    }
+
+    .cd-card:hover {
+        border-color: var(--stu-primary);
+    }
+
+    .cd-days {
+        font-size: 1.4rem;
+        font-weight: 900;
+        color: var(--stu-primary);
+        min-width: 40px;
+        line-height: 1;
+    }
+
+    .cd-days small {
+        font-size: 0.7rem;
+    }
+
+    .cd-name {
+        font-size: 0.78rem;
+        font-weight: 700;
+    }
+
+    .cd-date {
+        font-size: 0.68rem;
+        color: var(--stu-text-muted);
+    }
+
+    .cd-empty {
+        color: var(--stu-text-muted);
+        font-size: 0.8rem;
+        justify-content: center;
+    }
+
+    /* Pomodoro */
+    .pomo-card {
+        background: var(--stu-card-bg);
+        border: 1px solid var(--stu-border);
+        border-radius: var(--stu-radius);
+        padding: 1rem;
+        text-align: center;
+        min-width: 140px;
+    }
+
+    .pomo-header {
+        font-size: 0.82rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+
+    .pomo-time {
+        font-size: 1.8rem;
+        font-weight: 900;
+        font-family: 'Outfit', monospace;
+        color: var(--stu-primary);
+    }
+
+    .pomo-btns {
+        display: flex;
+        gap: 0.4rem;
+        justify-content: center;
+        margin-top: 0.5rem;
+    }
+
+    .pomo-btn {
+        padding: 0.35rem 0.8rem;
+        border-radius: 8px;
+        background: var(--stu-primary);
+        color: #fff;
+        border: none;
+        font-size: 0.72rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .pomo-btn:hover {
+        transform: translateY(-1px);
+    }
+
+    .pomo-reset {
+        background: var(--stu-border);
+        color: var(--stu-text);
+    }
+
+    .pomo-label {
+        font-size: 0.68rem;
+        color: var(--stu-text-muted);
+        margin-top: 0.35rem;
+        font-weight: 600;
+    }
+
+    /* ── Today's Study Plan Accordion ── */
+    .task-accordion-item {
+        border: 1px solid var(--stu-border);
+        border-radius: 10px;
+        margin-bottom: 0.5rem;
+        overflow: hidden;
+        transition: box-shadow 0.2s;
+        list-style: none;
+    }
+
+    .task-accordion-item.completed {
+        border-color: #10B981;
+        background: rgba(16, 185, 129, 0.04);
+    }
+
+    .task-accordion-item:hover {
+        box-shadow: 0 2px 10px rgba(99, 102, 241, 0.1);
+    }
+
+    .task-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem 1rem;
+        cursor: pointer;
+        user-select: none;
+        gap: 0.75rem;
+    }
+
+    .task-header-left {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .accordion-arrow {
+        font-size: 0.6rem;
+        color: var(--stu-text-muted);
+        transition: transform 0.25s;
+        flex-shrink: 0;
+    }
+
+    .accordion-arrow.open {
+        transform: rotate(90deg);
+    }
+
+    .task-header-info {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+        min-width: 0;
+    }
+
+    .task-name {
+        font-size: 0.82rem;
+        font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .task-meta-inline {
+        font-size: 0.7rem;
+        color: var(--stu-text-muted);
+        font-weight: 500;
+    }
+
+    .task-header-right {
+        flex-shrink: 0;
+    }
+
+    .task-status-badge {
+        font-size: 0.68rem;
+        font-weight: 700;
+        padding: 0.2rem 0.55rem;
+        border-radius: 20px;
+    }
+
+    .task-status-badge.done {
+        background: rgba(16, 185, 129, 0.12);
+        color: #10B981;
+    }
+
+    .task-status-badge.pending {
+        background: rgba(245, 158, 11, 0.12);
+        color: #F59E0B;
+    }
+
+    /* Accordion body */
+    .task-accordion-body {
+        display: none;
+        padding: 0 1rem 0.85rem 1rem;
+        border-top: 1px solid var(--stu-border);
+        animation: slideDown 0.2s ease;
+    }
+
+    .task-accordion-body.open {
+        display: block;
+    }
+
+    @keyframes slideDown {
+        from { opacity: 0; transform: translateY(-6px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Portion slots inside accordion */
+    .portions-list {
+        margin: 0.6rem 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+    }
+
+    .portion-slot {
+        background: rgba(99, 102, 241, 0.04);
+        border: 1px solid rgba(99, 102, 241, 0.12);
+        border-radius: 8px;
+        padding: 0.55rem 0.75rem;
+    }
+
+    .portion-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.4rem;
+    }
+
+    .portion-label {
+        font-size: 0.72rem;
+        font-weight: 800;
+        color: var(--stu-primary);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    .portion-topic-count {
+        font-size: 0.65rem;
+        color: var(--stu-text-muted);
+        font-weight: 500;
+    }
+
+    .portion-topics {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3rem;
+    }
+
+    .portion-topic-pill {
+        font-size: 0.72rem;
+        padding: 0.18rem 0.5rem;
+        border-radius: 20px;
+        background: rgba(99, 102, 241, 0.1);
+        color: var(--stu-text);
+        font-weight: 500;
+        border: 1px solid rgba(99, 102, 241, 0.15);
+    }
+
+    /* Accordion section labels */
+    .acc-section-label {
+        font-size: 0.7rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--stu-text-muted);
+        margin: 0.65rem 0 0.4rem 0;
+    }
+
+    /* Divider between sections */
+    .acc-section-divider {
+        border: none;
+        border-top: 1px dashed var(--stu-border);
+        margin: 0.75rem 0 0.5rem 0;
+    }
+
+    /* Previous paper questions */
+    .qp-question-list {
+        margin: 0;
+        padding-left: 1.2rem;
+        list-style: decimal;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+
+    .qp-question-item {
+        font-size: 0.78rem;
+        color: var(--stu-text-secondary);
+        line-height: 1.45;
+        padding: 0.2rem 0;
+    }
+
+    /* Task action row (timer + checkbox) */
+    .task-action-row {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-top: 0.6rem;
+        padding-top: 0.6rem;
+        border-top: 1px solid var(--stu-border);
+        flex-wrap: wrap;
+    }
+
+    .task-check-form {
+        display: flex;
+        align-items: center;
+    }
+
+    .checkbox-label {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        cursor: pointer;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--stu-primary);
+    }
+
+    .task-check-box {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--stu-primary);
+        cursor: pointer;
+    }
+
+    .checkbox-text {
+        font-size: 0.75rem;
+    }
+
+    /* Take Today's Test button */
+    .today-test-wrap {
+        margin-top: 1rem;
+    }
+
+    .today-test-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 0.85rem 1rem;
+        border-radius: 12px;
+        font-size: 0.9rem;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.25s;
+        gap: 0.2rem;
+        border: 2px solid transparent;
+        text-align: center;
+    }
+
+    .today-test-btn-active {
+        background: linear-gradient(135deg, #6366F1, #8B5CF6);
+        color: #fff;
+        box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+    }
+
+    .today-test-btn-active:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45);
+    }
+
+    .today-test-btn-locked {
+        background: var(--stu-bg);
+        color: var(--stu-text-muted);
+        border-color: var(--stu-border);
+        cursor: not-allowed;
+    }
+
+    .today-test-sub {
+        font-size: 0.68rem;
+        font-weight: 500;
+        opacity: 0.8;
+    }
+
+    /* Exam item wrapper (with delete button) */
+    .exam-item-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin-bottom: 0.1rem;
+    }
+
+    .exam-delete-form {
+        margin: 0;
+        flex-shrink: 0;
+    }
+
+    .exam-delete-btn {
+        background: none;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        padding: 0.3rem 0.45rem;
+        font-size: 0.85rem;
+        cursor: pointer;
+        color: var(--stu-text-muted);
+        transition: all 0.18s;
+        line-height: 1;
+    }
+
+    .exam-delete-btn:hover {
+        background: rgba(239, 68, 68, 0.1);
+        border-color: rgba(239, 68, 68, 0.3);
+        color: #EF4444;
+        transform: scale(1.1);
+    }
+
+    @media (max-width: 768px) {
+        .focus-row {
+            grid-template-columns: 1fr;
+        }
+    }
+
+
+    /* Badges */
+    .badge-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+        gap: 0.75rem;
+    }
+
+    .badge-item {
+        text-align: center;
+        padding: 0.75rem 0.5rem;
+        border-radius: 12px;
+        border: 1px solid var(--stu-border);
+        background: var(--stu-bg);
+        opacity: 0.35;
+        filter: grayscale(1);
+        transition: all 0.3s;
+    }
+
+    .badge-item.earned {
+        opacity: 1;
+        filter: none;
+        background: var(--stu-card-bg);
+        border-color: var(--stu-primary);
+        box-shadow: 0 0 12px rgba(99, 102, 241, 0.2);
+    }
+
+    .badge-emoji {
+        font-size: 1.5rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .badge-name {
+        font-size: 0.65rem;
+        font-weight: 600;
+        line-height: 1.2;
+    }
+
+    .badge-item.earned .badge-name {
+        color: var(--stu-primary);
+    }
+
+    /* Per-slot Done checkbox */
+    .slot-check-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        cursor: pointer;
+        background: rgba(99,102,241,0.08);
+        border: 1px solid rgba(99,102,241,0.2);
+        border-radius: 20px;
+        padding: 0.1rem 0.5rem;
+        font-size: 0.68rem;
+        font-weight: 700;
+        color: var(--stu-primary);
+        transition: all 0.2s;
+        user-select: none;
+    }
+    .slot-check-label:has(input:checked) {
+        background: rgba(16,185,129,0.12);
+        border-color: rgba(16,185,129,0.3);
+        color: #10B981;
+    }
+    .slot-checkbox {
+        accent-color: #10B981;
+        width: 13px;
+        height: 13px;
+    }
+    .slot-check-text { pointer-events: none; }
+
+    /* Matched questions block inside each slot */
+    .slot-questions {
+        margin-top: 0.6rem;
+        padding: 0.55rem 0.7rem;
+        background: rgba(255,255,255,0.03);
+        border: 1px dashed var(--stu-border);
+        border-radius: 8px;
+    }
+    .slot-q-header {
+        font-size: 0.67rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--stu-text-muted);
+        margin-bottom: 0.35rem;
+    }
+    .qp-question-list {
+        margin: 0;
+        padding-left: 1.2rem;
+        list-style: decimal;
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+    }
+    .qp-question-item {
+        font-size: 0.76rem;
+        color: var(--stu-text-secondary);
+        line-height: 1.45;
+    }
+
+    /* portion-topics flex wrap */
+    .portion-topics {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin-top: 0.45rem;
+    }
+    .portion-topic-pill {
+        font-size: 0.72rem;
+        padding: 0.18rem 0.55rem;
+        border-radius: 20px;
+        background: rgba(99,102,241,0.1);
+        color: var(--stu-text);
+        font-weight: 500;
+        border: 1px solid rgba(99,102,241,0.15);
+    }
+
+</style>
+
+<script>
+/* ---- Per-slot Done checkbox (localStorage) ---- */
+function toggleSlot(checkbox, planId, slotIdx) {
+    var key = 'slot_done_' + planId + '_' + slotIdx;
+    localStorage.setItem(key, checkbox.checked ? '1' : '0');
+    var label = checkbox.closest('.slot-check-label');
+    if (label) {
+        label.title = checkbox.checked ? 'Slot completed ✓' : 'Mark this slot done';
+    }
+}
+
+/* Restore slot checkbox states on page load */
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.slot-checkbox').forEach(function(cb) {
+        var id = cb.id; // slotck-PLANID-SLOTIDX
+        var parts = id.replace('slotck-','').split('-');
+        var planId = parts[0], slotIdx = parts[1];
+        var key = 'slot_done_' + planId + '_' + slotIdx;
+        if (localStorage.getItem(key) === '1') {
+            cb.checked = true;
+        }
+    });
+});
+
+/* ---- accordion toggle ---- */
+function toggleAccordion(planId) {
+    var body = document.getElementById('body-' + planId);
+    var arrow = document.getElementById('arrow-' + planId);
+    if (!body) return;
+    var open = body.classList.toggle('open');
+    if (arrow) arrow.style.transform = open ? 'rotate(90deg)' : 'rotate(0deg)';
+}
+
+/* ---- timer ---- */
+var _timers = {};
+function toggleTimer(btn) {
+    var row = btn.closest('.task-timer');
+    var display = row ? row.querySelector('.timer-display') : null;
+    if (!display) return;
+    var key = display.dataset.key || (display.dataset.key = Math.random().toString(36).slice(2));
+    if (_timers[key]) {
+        clearInterval(_timers[key]);
+        delete _timers[key];
+        btn.textContent = '▶';
+    } else {
+        if (!display.dataset.secs) display.dataset.secs = '0';
+        _timers[key] = setInterval(function() {
+            var s = parseInt(display.dataset.secs || '0') + 1;
+            display.dataset.secs = s;
+            var m = Math.floor(s / 60), sec = s % 60;
+            display.textContent = (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
+        }, 1000);
+        btn.textContent = '⏸';
+    }
+}
+</script>
+{% endblock %}

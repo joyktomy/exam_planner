@@ -1,0 +1,65 @@
+{% extends 'adminpanel/admin_base.html' %}
+
+{% block title %}File Uploads{% endblock %}
+{% block page_title %}File <span>Uploads</span>{% endblock %}
+{% block breadcrumb %}Admin Panel &rarr; File Uploads{% if selected_student %} &rarr; {{ selected_student.username }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="admin-card" style="margin-bottom: 1.5rem;">
+    <form method="get" style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+        <label style="font-size: 0.85rem; font-weight: 600; color: #94a3b8;">Select Student:</label>
+        <select name="student_id" class="admin-select" onchange="this.form.submit()">
+            <option value="">-- Choose a student --</option>
+            {% for s in students %}
+            <option value="{{ s.pk }}" {% if selected_student and selected_student.pk == s.pk %}selected{% endif %}>
+                {{ s.username }} ({{ s.email|default:"No email" }})
+            </option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+{% if selected_student %}
+<div class="admin-card animate-in" style="margin-bottom: 1.5rem;">
+    <h3 style="margin-bottom: 1rem;">Syllabus Uploads</h3>
+    {% if syllabi %}
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>Subject</th>
+                <th>File</th>
+                <th>Uploaded</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in syllabi %}
+            <tr>
+                <td style="font-weight: 500; color: #e2e8f0;">{{ s.subject.name }}</td>
+                <td>{{ s.file.name|cut:"syllabus/" }}</td>
+                <td>{{ s.uploaded_at|date:"M d, Y" }}</td>
+                <td>
+                    <a href="{{ s.file.url }}" target="_blank" class="admin-btn admin-btn-sm admin-btn-outline">
+                        Download
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state" style="padding: 2rem;">
+        <p>No syllabus uploads found for {{ selected_student.username }}.</p>
+    </div>
+    {% endif %}
+</div>
+
+{% else %}
+<div class="admin-card">
+    <div class="empty-state">
+        <div class="empty-icon">Files</div>
+        <p>Select a student from the dropdown to view their uploaded files.</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,135 @@
+{% extends 'adminpanel/admin_base.html' %}
+
+{% block title %}Messages{% endblock %}
+{% block page_title %}Student <span>Messages</span>{% endblock %}
+{% block breadcrumb %}Admin Panel → Messages ({{ unread_count }} unread){% endblock %}
+
+{% block extra_css %}
+<style>
+    .message-card {
+        background: rgba(30, 41, 59, 0.6);
+        border: 1px solid rgba(148, 163, 184, 0.08);
+        border-radius: 14px;
+        padding: 1.25rem;
+        margin-bottom: 0.75rem;
+        transition: all 0.25s;
+        position: relative;
+    }
+
+    .message-card:hover {
+        border-color: rgba(56, 189, 248, 0.15);
+    }
+
+    .message-card.unread {
+        border-left: 3px solid #38bdf8;
+        background: rgba(56, 189, 248, 0.04);
+    }
+
+    .message-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 0.65rem;
+    }
+
+    .message-from {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+    }
+
+    .message-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #38bdf8, #818cf8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #fff;
+        flex-shrink: 0;
+    }
+
+    .message-sender {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #e2e8f0;
+    }
+
+    .message-date {
+        font-size: 0.72rem;
+        color: #64748b;
+    }
+
+    .message-subject {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #f1f5f9;
+        margin-bottom: 0.35rem;
+    }
+
+    .message-body {
+        font-size: 0.85rem;
+        color: #94a3b8;
+        line-height: 1.6;
+    }
+
+    .message-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% if messages_list %}
+<div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
+    <span style="font-size: 0.85rem; color: #64748b;">
+        {{ messages_list|length }} message{{ messages_list|length|pluralize }} · {{ unread_count }} unread
+    </span>
+</div>
+
+{% for msg in messages_list %}
+<div class="message-card {% if not msg.is_read %}unread{% endif %} animate-in">
+    <div class="message-header">
+        <div class="message-from">
+            <div class="message-avatar">{{ msg.student.username|first|upper }}</div>
+            <div>
+                <div class="message-sender">{{ msg.student.username }}</div>
+                <div class="message-date">{{ msg.created_at|date:"M d, Y · h:i A" }}</div>
+            </div>
+        </div>
+        {% if msg.is_read %}
+        <span class="badge badge-success">Read</span>
+        {% else %}
+        <span class="badge badge-info">New</span>
+        {% endif %}
+    </div>
+
+    <div class="message-subject">{{ msg.subject }}</div>
+    <div class="message-body">{{ msg.message }}</div>
+
+    {% if not msg.is_read %}
+    <div class="message-actions">
+        <form method="post" action="{% url 'admin_mark_read' msg.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="admin-btn admin-btn-sm">✓ Mark as Read</button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+{% endfor %}
+
+{% else %}
+<div class="admin-card">
+    <div class="empty-state">
+        <div class="empty-icon">📩</div>
+        <p>No messages from students yet. Messages will appear here when students report issues or bugs.</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

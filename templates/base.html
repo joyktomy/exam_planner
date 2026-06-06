@@ -1,0 +1,330 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Exam Planner{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% if user.is_authenticated and not user.is_staff %}
+    <link rel="stylesheet" href="{% static 'css/students.css' %}">
+    {% endif %}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body {% if user.is_authenticated and not user.is_staff %}class="student-page" {% endif %}>
+
+    {% if user.is_authenticated and not user.is_staff %}
+    <!-- ═══ Dynamic Sidebar (hover to reveal) ═══ -->
+    <div class="sidebar-trigger" id="sidebarTrigger"></div>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <aside class="dyn-sidebar" id="dynSidebar">
+        <div class="sb-logo">
+            <div class="sb-logo-icon">📚</div>
+            <div class="sb-logo-text">Exam<span>Planner</span></div>
+        </div>
+
+        <nav class="sb-nav">
+            <div class="sb-section-label">Main</div>
+            <a href="{% url 'dashboard' %}"
+                class="sb-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                <span class="sb-icon">📊</span> Dashboard
+            </a>
+            <a href="{% url 'exam_create' %}"
+                class="sb-link {% if request.resolver_match.url_name == 'exam_create' %}active{% endif %}">
+                <span class="sb-icon">📝</span> New Exam
+            </a>
+            <a href="{% url 'dashboard' %}" class="sb-link">
+                <span class="sb-icon">📅</span> Study Plan
+            </a>
+            <a href="{% url 'start_test' %}" class="sb-link">
+                <span class="sb-icon">🧪</span> Daily Test
+            </a>
+
+            <div class="sb-divider"></div>
+            <div class="sb-section-label">Tools</div>
+            <a href="{% url 'dashboard' %}#analytics" class="sb-link">
+                <span class="sb-icon">📈</span> Analytics
+            </a>
+            <a href="{% url 'chat' %}"
+                class="sb-link {% if request.resolver_match.url_name == 'chat' %}active{% endif %}">
+                <span class="sb-icon">🤖</span> AI Chatbot
+            </a>
+            <a href="{% url 'notes' %}"
+                class="sb-link {% if request.resolver_match.url_name == 'notes' %}active{% endif %}">
+                <span class="sb-icon">📝</span> Notes
+            </a>
+            <a href="{% url 'calendar' %}"
+                class="sb-link {% if request.resolver_match.url_name == 'calendar' %}active{% endif %}">
+                <span class="sb-icon">📅</span> Calendar
+            </a>
+
+            <div class="sb-divider"></div>
+            <div class="sb-section-label">Account</div>
+            <a href="{% url 'account_settings' %}"
+                class="sb-link {% if request.resolver_match.url_name == 'account_settings' %}active{% endif %}">
+                <span class="sb-icon">⚙️</span> Settings
+            </a>
+            <a href="#" class="sb-link"
+                onclick="document.getElementById('reportModal').classList.add('show'); closeSidebar(); return false;">
+                <span class="sb-icon">⚠️</span> Report Issue
+            </a>
+            <a href="{% url 'terms' %}" class="sb-link">
+                <span class="sb-icon">📜</span> Terms
+            </a>
+            <a href="{% url 'privacy' %}" class="sb-link">
+                <span class="sb-icon">🔒</span> Privacy
+            </a>
+            <button class="sb-link" id="themeToggle" onclick="toggleTheme()">
+                <span class="sb-icon" id="themeIcon">🌙</span> <span id="themeLabel">Dark Mode</span>
+            </button>
+            <form action="{% url 'logout' %}" method="post" style="margin: 0;">
+                {% csrf_token %}
+                <button type="submit" class="sb-link sb-logout">
+                    <span class="sb-icon">🚪</span> Logout
+                </button>
+            </form>
+        </nav>
+    </aside>
+
+    <!-- ═══ Report Issue Modal ═══ -->
+    <div class="report-modal" id="reportModal">
+        <div class="report-modal-card">
+            <h3>⚠️ Report an Issue</h3>
+            <form method="post" action="{% url 'send_message' %}">
+                {% csrf_token %}
+                <div style="margin-bottom: 1rem;">
+                    <label>Subject</label>
+                    <input type="text" name="subject" required placeholder="e.g. Bug in study plan">
+                </div>
+                <div style="margin-bottom: 0.5rem;">
+                    <label>Message</label>
+                    <textarea name="message" required rows="4" placeholder="Describe the issue..."></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel"
+                        onclick="document.getElementById('reportModal').classList.remove('show');">Cancel</button>
+                    <button type="submit" class="btn-submit">Send Report</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ═══ Django Messages as Toasts ═══ -->
+    {% if messages %}
+    <div class="stu-messages">
+        {% for message in messages %}
+        <div class="stu-toast {{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- ═══ Sidebar JS ═══ -->
+    <script>
+        (function () {
+            const trigger = document.getElementById('sidebarTrigger');
+            const sidebar = document.getElementById('dynSidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            let hideTimeout = null;
+
+            function openSidebar() {
+                clearTimeout(hideTimeout);
+                sidebar.classList.add('open');
+                overlay.classList.add('active');
+                hideTimeout = setTimeout(closeSidebar, 5000);
+            }
+
+            window.closeSidebar = function () {
+                sidebar.classList.remove('open');
+                overlay.classList.remove('active');
+                clearTimeout(hideTimeout);
+            };
+
+            trigger.addEventListener('mouseenter', openSidebar);
+            sidebar.addEventListener('mouseenter', function () { clearTimeout(hideTimeout); });
+            sidebar.addEventListener('mouseleave', function () { hideTimeout = setTimeout(closeSidebar, 2000); });
+            overlay.addEventListener('click', closeSidebar);
+
+            // Auto-hide toasts
+            document.querySelectorAll('.stu-toast').forEach(function (toast) {
+                setTimeout(function () { toast.style.opacity = '0'; toast.style.transform = 'translateX(20px)'; setTimeout(function () { toast.remove(); }, 300); }, 4000);
+            });
+        })();
+    </script>
+
+    {% elif user.is_authenticated and user.is_staff %}
+    <!-- Admin sidebar (keep old style) -->
+    <aside class="sidebar">
+        <div class="logo">ExamPlanner AI</div>
+        <nav>
+            <a href="{% url 'admin_dashboard' %}" class="active">Admin Panel</a>
+            <a href="{% url 'dashboard' %}">Student View</a>
+            <form action="{% url 'logout' %}" method="post" style="margin-top: auto;">
+                {% csrf_token %}
+                <button type="submit"
+                    style="background:none; border:none; cursor:pointer; font-family:inherit; font-size:1rem; color:var(--text-color); padding:1rem; text-align:left; width:100%;">Logout</button>
+            </form>
+        </nav>
+    </aside>
+    {% endif %}
+
+    <main
+        class="{% if user.is_authenticated and user.is_staff %}main-content{% elif user.is_authenticated %}main-content{% endif %}"
+        style="{% if not user.is_authenticated %}width: 100%; margin: 0; padding: 0;{% endif %}">
+
+        {% if user.is_authenticated and user.is_staff %}
+        <div class="top-nav">
+            <span>Welcome, {{ user.username }}</span>
+        </div>
+        {% endif %}
+
+        {% if not user.is_authenticated %}
+        {% block auth_nav %}
+        <nav style="display: flex; justify-content: space-between; margin-bottom: 2rem; padding: 2rem;">
+            <div class="logo" style="font-weight: 700; font-size: 1.5rem; color: var(--accent-color);">ExamPlanner AI
+            </div>
+            <div>
+                <a href="{% url 'login' %}"
+                    style="margin-right: 1rem; text-decoration: none; color: var(--text-color);">Login</a>
+                <a href="{% url 'signup' %}" style="text-decoration: none; color: var(--text-color);">Sign Up</a>
+            </div>
+        </nav>
+        {% endblock %}
+        {% endif %}
+
+        <div class="page-transition" id="pageContent">
+            {% block content %}
+            {% endblock %}
+        </div>
+    </main>
+
+    <script>
+        // ── Dark Mode ──
+        function toggleTheme() {
+            var html = document.documentElement;
+            var isDark = html.getAttribute('data-theme') === 'dark';
+            html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+            localStorage.setItem('theme', isDark ? 'light' : 'dark');
+            updateThemeUI(!isDark);
+        }
+        function updateThemeUI(isDark) {
+            var icon = document.getElementById('themeIcon');
+            var label = document.getElementById('themeLabel');
+            if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+            if (label) label.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+        }
+        (function () {
+            var saved = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', saved);
+            updateThemeUI(saved === 'dark');
+        })();
+
+        // ── Page Transitions ──
+        document.addEventListener('DOMContentLoaded', function () {
+            var page = document.getElementById('pageContent');
+            if (page) {
+                page.classList.remove('page-exit');
+                page.classList.add('page-visible');
+            }
+        });
+        // Handle back/forward navigation (bfcache restore)
+        window.addEventListener('pageshow', function (e) {
+            var page = document.getElementById('pageContent');
+            if (page) {
+                page.classList.remove('page-exit');
+                page.classList.add('page-visible');
+            }
+        });
+        document.addEventListener('click', function (e) {
+            var link = e.target.closest('a[href]');
+            if (!link) return;
+            var href = link.getAttribute('href');
+            if (!href || href.startsWith('#') || href.startsWith('javascript') || link.target === '_blank') return;
+            if (link.hasAttribute('download')) return;
+            e.preventDefault();
+            var page = document.getElementById('pageContent');
+            if (page) {
+                page.classList.remove('page-visible');
+                page.classList.add('page-exit');
+            }
+            setTimeout(function () { window.location.href = href; }, 250);
+        });
+    </script>
+
+    <style>
+        /* Dark Mode Variables */
+        [data-theme="dark"] {
+            --stu-bg: linear-gradient(145deg, #0F172A 0%, #1E293B 40%, #0F172A 100%);
+            --stu-card: #1E293B;
+            --stu-card-bg: #1E293B;
+            --stu-text: #E2E8F0;
+            --stu-text-secondary: #94A3B8;
+            --stu-text-muted: #64748B;
+            --stu-border: rgba(148, 163, 184, 0.15);
+            --stu-primary-light: rgba(99, 102, 241, 0.2);
+            --stu-secondary: #A855F7;
+            --bg-color: #0F172A;
+            --text-color: #E2E8F0;
+            --card-bg: #1E293B;
+            --accent-color: #818CF8;
+        }
+
+        [data-theme="dark"] body {
+            background: #0F172A !important;
+            color: #E2E8F0;
+        }
+
+        [data-theme="dark"] .dyn-sidebar {
+            background: #0F172A;
+            border-color: rgba(148, 163, 184, 0.1);
+        }
+
+        [data-theme="dark"] .sb-link:hover,
+        [data-theme="dark"] .sb-link.active {
+            background: rgba(99, 102, 241, 0.15);
+        }
+
+        [data-theme="dark"] .report-modal-card {
+            background: #1E293B;
+        }
+
+        [data-theme="dark"] input,
+        [data-theme="dark"] textarea,
+        [data-theme="dark"] select {
+            background: #0F172A !important;
+            color: #E2E8F0 !important;
+            border-color: rgba(148, 163, 184, 0.2) !important;
+        }
+
+        [data-theme="dark"] .quote-banner {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(168, 85, 247, 0.12));
+        }
+
+        /* Page Transitions */
+        .page-transition {
+            opacity: 0;
+            transform: translateY(12px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .page-transition.page-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .page-transition.page-exit {
+            opacity: 0;
+            transform: translateY(-12px);
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+    </style>
+</body>
+
+</html>

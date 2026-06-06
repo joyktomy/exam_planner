@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Notes — ExamPlanner{% endblock %}
+
+{% block content %}
+<div class="stu-topbar">
+    <div class="greeting">
+        <h1>📝 Study Notes</h1>
+        <p>Quick notes for each subject</p>
+    </div>
+    <div class="topbar-actions">
+        <button class="topbar-btn topbar-btn-primary"
+            onclick="document.getElementById('noteModal').classList.add('show')">
+            ➕ New Note
+        </button>
+        <a href="{% url 'dashboard' %}" class="topbar-btn topbar-btn-secondary">Dashboard</a>
+    </div>
+</div>
+
+{% if messages %}
+<div class="settings-messages">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if notes %}
+<div class="notes-grid">
+    {% for note in notes %}
+    <div class="note-card">
+        <div class="note-header">
+            <span class="note-subject">{{ note.subject.name }}</span>
+            <form method="post" style="margin:0;" onsubmit="return confirm('Delete this note?')">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="note_id" value="{{ note.id }}">
+                <button type="submit" class="note-del" title="Delete">✕</button>
+            </form>
+        </div>
+        <h4 class="note-title">{{ note.title }}</h4>
+        <p class="note-content">{{ note.content }}</p>
+        <div class="note-footer">
+            <span>{{ note.updated_at|date:"M d, g:i A" }}</span>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state" style="margin-top:2rem;">
+    <div class="empty-icon">📝</div>
+    <p>No notes yet. Create your first note!</p>
+</div>
+{% endif %}
+
+<!-- New Note Modal -->
+<div class="report-modal" id="noteModal">
+    <div class="report-modal-card">
+        <h3>📝 New Note</h3>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create">
+            <select name="subject" required
+                style="width:100%;padding:0.6rem;border:1px solid var(--stu-border);border-radius:10px;background:var(--stu-bg);color:var(--stu-text);margin-bottom:0.75rem;font-size:0.85rem;">
+                <option value="">Select Subject</option>
+                {% for subj in subjects %}
+                <option value="{{ subj.pk }}">{{ subj.name }}</option>
+                {% endfor %}
+            </select>
+            <input type="text" name="title" placeholder="Note title" required
+                style="width:100%;padding:0.6rem;border:1px solid var(--stu-border);border-radius:10px;background:var(--stu-bg);color:var(--stu-text);margin-bottom:0.75rem;font-size:0.85rem;box-sizing:border-box;">
+            <textarea name="content" rows="5" placeholder="Write your note..." required
+                style="width:100%;padding:0.6rem;border:1px solid var(--stu-border);border-radius:10px;background:var(--stu-bg);color:var(--stu-text);margin-bottom:0.75rem;font-size:0.85rem;resize:vertical;box-sizing:border-box;"></textarea>
+            <div style="display:flex;gap:0.5rem;">
+                <button type="submit" class="settings-btn" style="flex:1;">Save Note</button>
+                <button type="button" class="settings-btn"
+                    style="flex:1;background:var(--stu-border);color:var(--stu-text);"
+                    onclick="document.getElementById('noteModal').classList.remove('show')">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .notes-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 1rem;
+    }
+
+    .note-card {
+        background: var(--stu-card-bg);
+        border: 1px solid var(--stu-border);
+        border-radius: var(--stu-radius);
+        padding: 1rem;
+        transition: all 0.2s;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .note-card:hover {
+        border-color: var(--stu-primary);
+    }
+
+    .note-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+
+    .note-subject {
+        font-size: 0.68rem;
+        font-weight: 700;
+        color: var(--stu-primary);
+        background: rgba(99, 102, 241, 0.1);
+        padding: 0.15rem 0.5rem;
+        border-radius: 6px;
+    }
+
+    .note-del {
+        background: none;
+        border: none;
+        color: var(--stu-text-muted);
+        cursor: pointer;
+        font-size: 0.85rem;
+        padding: 0.2rem;
+    }
+
+    .note-del:hover {
+        color: #EF4444;
+    }
+
+    .note-title {
+        font-size: 0.92rem;
+        font-weight: 700;
+        margin-bottom: 0.35rem;
+    }
+
+    .note-content {
+        font-size: 0.82rem;
+        color: var(--stu-text-muted);
+        line-height: 1.5;
+        flex: 1;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 4;
+        -webkit-box-orient: vertical;
+    }
+
+    .note-footer {
+        font-size: 0.65rem;
+        color: var(--stu-text-muted);
+        margin-top: 0.5rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid var(--stu-border);
+    }
+
+    .settings-btn {
+        width: 100%;
+        padding: 0.7rem;
+        background: var(--stu-primary);
+        color: #fff;
+        border: none;
+        border-radius: 10px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .settings-btn:hover {
+        transform: translateY(-1px);
+    }
+
+    .alert {
+        padding: 0.6rem 1rem;
+        border-radius: 8px;
+        font-size: 0.82rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .alert-success {
+        background: rgba(16, 185, 129, 0.1);
+        color: #10B981;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,490 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Results — {{ test.subject.name }} — ExamPlanner AI{% endblock %}
+
+{% block content %}
+<div class="stu-topbar">
+    <div class="greeting">
+        <h1>Test Results</h1>
+        <p>{{ test.subject.name }} · {{ test.date|date:"F d, Y" }}</p>
+    </div>
+    <div class="topbar-actions">
+        <a href="{% url 'progress' %}" class="topbar-btn topbar-btn-secondary">Progress</a>
+        <a href="{% url 'dashboard' %}" class="topbar-btn topbar-btn-primary">Dashboard</a>
+    </div>
+</div>
+
+<!-- Score Overview -->
+<div class="result-hero">
+    <div class="score-ring-wrap">
+        <svg class="score-ring" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="52" fill="none" stroke="var(--stu-border)" stroke-width="8" />
+            <circle cx="60" cy="60" r="52" fill="none" stroke-width="8" stroke-dasharray="326.7"
+                stroke-dashoffset="{{ ring_offset }}" stroke-linecap="round" class="score-arc" />
+        </svg>
+        <div class="score-text">
+            <span class="score-big">{{ marks_obtained }}</span>
+            <span class="score-small">/ {{ total_marks }}</span>
+        </div>
+    </div>
+    <div class="score-meta">
+        <div class="verdict
+            {% if pct >= 80 %}verdict-great
+            {% elif pct >= 50 %}verdict-ok
+            {% else %}verdict-low{% endif %}">
+            {% if pct >= 80 %}Excellent!
+            {% elif pct >= 50 %}Good Effort!
+            {% else %}Keep Practicing{% endif %}
+        </div>
+        <p class="score-pct">{{ pct }}% score</p>
+    </div>
+</div>
+
+<!-- Part-wise Breakdown -->
+<div class="parts-summary">
+    <div class="part-sum-card">
+        <div class="part-sum-label">Part A</div>
+        <div class="part-sum-score">{{ a_marks }} / 9</div>
+        <div class="part-sum-sub">3 marks each</div>
+    </div>
+    <div class="part-sum-card">
+        <div class="part-sum-label">Part B</div>
+        <div class="part-sum-score">{{ b_marks }} / 21</div>
+        <div class="part-sum-sub">7 marks each</div>
+    </div>
+    <div class="part-sum-card part-sum-card-c">
+        <div class="part-sum-label">Part C</div>
+        <div class="part-sum-score">{{ c_marks }} / 20</div>
+        <div class="part-sum-sub">20 marks</div>
+    </div>
+</div>
+
+<!-- Question Review -->
+<h2 class="review-heading">Question Review</h2>
+
+{% if part_a %}
+<div class="review-part-label">Part A — Basic (3 marks each)</div>
+{% for q in part_a %}
+<div class="review-card {% if q.chosen_option == q.correct_option %}review-correct{% else %}review-wrong{% endif %}">
+    <div class="review-top">
+        <span class="review-num">A{{ forloop.counter }}</span>
+        <span class="q-source" data-s="{{ q.source }}"></span>
+        <span class="review-marks">
+            {% if q.chosen_option == q.correct_option %}+{{ q.marks }}{% else %}0{% endif %} / {{ q.marks }}
+        </span>
+    </div>
+    <p class="review-q">{{ q.question_text }}</p>
+    <div class="review-options">
+        <div
+            class="review-opt {% if q.correct_option == 'A' %}opt-correct{% endif %} {% if q.chosen_option == 'A' and q.chosen_option != q.correct_option %}opt-wrong{% endif %}">
+            <span class="opt-badge">A</span> {{ q.option_a }}
+        </div>
+        <div
+            class="review-opt {% if q.correct_option == 'B' %}opt-correct{% endif %} {% if q.chosen_option == 'B' and q.chosen_option != q.correct_option %}opt-wrong{% endif %}">
+            <span class="opt-badge">B</span> {{ q.option_b }}
+        </div>
+        <div
+            class="review-opt {% if q.correct_option == 'C' %}opt-correct{% endif %} {% if q.chosen_option == 'C' and q.chosen_option != q.correct_option %}opt-wrong{% endif %}">
+            <span class="opt-badge">C</span> {{ q.option_c }}
+        </div>
+        <div
+            class="review-opt {% if q.correct_option == 'D' %}opt-correct{% endif %} {% if q.chosen_option == 'D' and q.chosen_option != q.correct_option %}opt-wrong{% endif %}">
+            <span class="opt-badge">D</span> {{ q.option_d }}
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endif %}
+
+{% if part_b %}
+<div class="review-part-label">Part B — Application (7 marks each)</div>
+{% for q in part_b %}
+<div class="review-card {% if q.chosen_option == q.correct_option %}review-correct{% else %}review-wrong{% endif %}">
+    <div class="review-top">
+        <span class="review-num">B{{ forloop.counter }}</span>
+        <span class="q-source" data-s="{{ q.source }}"></span>
+        <span class="review-marks">
+            {% if q.chosen_option == q.correct_option %}+{{ q.marks }}{% else %}0{% endif %} / {{ q.marks }}
+        </span>
+    </div>
+    <p class="review-q">{{ q.question_text }}</p>
+    <div class="review-options">
+        <div
+            class="review-opt {% if q.correct_option == 'A' %}opt-correct{% endif %} {% if q.chosen_option == 'A' and q.chosen_option != q.correct_option %}opt-wrong{% endif %}">
+            <span class="opt-badge">A</span> {{ q.option_a }}
+        </div>
+        <div
+            class="review-opt {% if q.correct_option == 'B' %}opt-correct{% endif %} {% if q.chosen_option == 'B' and q.chosen_option != q.correct_option %}opt-wrong{% endif %}">
+            <span class="opt-badge">B</span> {{ q.option_b }}
+        </div>
+        <div
+            class="review-opt {% if q.correct_option == 'C' %}opt-correct{% endif %} {% if q.chosen_option == 'C' and q.chosen_option != q.correct_option %}opt-wrong{% endif %}">
+            <span class="opt-badge">C</span> {{ q.option_c }}
+        </div>
+        <div
+            class="review-opt {% if q.correct_option == 'D' %}opt-correct{% endif %} {% if q.chosen_option == 'D' and q.chosen_option != q.correct_option %}opt-wrong{% endif %}">
+            <span class="opt-badge">D</span> {{ q.option_d }}
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endif %}
+
+{% if part_c %}
+<div class="review-part-label">Part C — Analysis (20 marks)</div>
+{% for q in part_c %}
+<div class="review-card {% if q.chosen_option == q.correct_option %}review-correct{% else %}review-wrong{% endif %}">
+    <div class="review-top">
+        <span class="review-num">C{{ forloop.counter }}</span>
+        <span class="q-source" data-s="{{ q.source }}"></span>
+        <span class="review-marks">
+            {% if q.chosen_option == q.correct_option %}+{{ q.marks }}{% else %}0{% endif %} / {{ q.marks }}
+        </span>
+    </div>
+    <p class="review-q">{{ q.question_text }}</p>
+    <div class="review-options">
+        <div
+            class="review-opt {% if q.correct_option == 'A' %}opt-correct{% endif %} {% if q.chosen_option == 'A' and q.chosen_option != q.correct_option %}opt-wrong{% endif %}">
+            <span class="opt-badge">A</span> {{ q.option_a }}
+        </div>
+        <div
+            class="review-opt {% if q.correct_option == 'B' %}opt-correct{% endif %} {% if q.chosen_option == 'B' and q.chosen_option != q.correct_option %}opt-wrong{% endif %}">
+            <span class="opt-badge">B</span> {{ q.option_b }}
+        </div>
+        <div
+            class="review-opt {% if q.correct_option == 'C' %}opt-correct{% endif %} {% if q.chosen_option == 'C' and q.chosen_option != q.correct_option %}opt-wrong{% endif %}">
+            <span class="opt-badge">C</span> {{ q.option_c }}
+        </div>
+        <div
+            class="review-opt {% if q.correct_option == 'D' %}opt-correct{% endif %} {% if q.chosen_option == 'D' and q.chosen_option != q.correct_option %}opt-wrong{% endif %}">
+            <span class="opt-badge">D</span> {{ q.option_d }}
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endif %}
+
+<style>
+    .result-hero {
+        display: flex;
+        align-items: center;
+        gap: 2rem;
+        background: var(--stu-card-bg);
+        border: 1px solid var(--stu-border);
+        border-radius: var(--stu-radius);
+        padding: 2rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .score-ring-wrap {
+        position: relative;
+        width: 120px;
+        height: 120px;
+    }
+
+    .score-ring {
+        width: 120px;
+        height: 120px;
+        transform: rotate(-90deg);
+    }
+
+    .score-arc {
+        stroke: var(--stu-primary);
+        transition: stroke-dashoffset 1.5s ease;
+    }
+
+    .score-text {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .score-big {
+        font-size: 1.8rem;
+        font-weight: 800;
+        color: var(--stu-primary);
+    }
+
+    .score-small {
+        font-size: 0.82rem;
+        color: var(--stu-text-muted);
+    }
+
+    .score-pct {
+        font-size: 0.9rem;
+        color: var(--stu-text-muted);
+        margin-top: 0.25rem;
+    }
+
+    .verdict {
+        font-size: 1.5rem;
+        font-weight: 800;
+    }
+
+    .verdict-great {
+        color: #10B981;
+    }
+
+    .verdict-ok {
+        color: #F59E0B;
+    }
+
+    .verdict-low {
+        color: #EF4444;
+    }
+
+    .parts-summary {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+
+    .part-sum-card {
+        background: var(--stu-card-bg);
+        border: 1px solid var(--stu-border);
+        border-radius: var(--stu-radius);
+        padding: 1.25rem;
+        text-align: center;
+    }
+
+    .part-sum-card-c {
+        border-color: rgba(245, 158, 11, 0.3);
+    }
+
+    .part-sum-label {
+        font-weight: 800;
+        color: var(--stu-primary);
+        font-size: 0.88rem;
+    }
+
+    .part-sum-score {
+        font-size: 1.4rem;
+        font-weight: 800;
+        margin: 0.25rem 0;
+    }
+
+    .part-sum-sub {
+        font-size: 0.75rem;
+        color: var(--stu-text-muted);
+    }
+
+    .review-heading {
+        font-size: 1.1rem;
+        margin-bottom: 1rem;
+        font-weight: 700;
+    }
+
+    .review-part-label {
+        font-weight: 700;
+        font-size: 0.88rem;
+        color: var(--stu-primary);
+        padding: 0.5rem 0;
+        margin-top: 1rem;
+        border-bottom: 1px solid var(--stu-border);
+    }
+
+    .review-card {
+        background: var(--stu-card-bg);
+        border: 1px solid var(--stu-border);
+        border-radius: var(--stu-radius);
+        padding: 1rem 1.25rem;
+        margin: 0.75rem 0;
+        border-left: 4px solid var(--stu-border);
+    }
+
+    .review-correct {
+        border-left-color: #10B981;
+    }
+
+    .review-wrong {
+        border-left-color: #EF4444;
+    }
+
+    .review-top {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.5rem;
+    }
+
+    .review-num {
+        font-weight: 800;
+        font-size: 0.82rem;
+        color: var(--stu-primary);
+    }
+
+    .review-marks {
+        font-size: 0.78rem;
+        font-weight: 700;
+    }
+
+    .review-correct .review-marks {
+        color: #10B981;
+    }
+
+    .review-wrong .review-marks {
+        color: #EF4444;
+    }
+
+    .review-q {
+        font-size: 0.9rem;
+        margin-bottom: 0.75rem;
+        line-height: 1.5;
+    }
+
+    .review-options {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.4rem;
+    }
+
+    .review-opt {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.4rem 0.75rem;
+        border-radius: 8px;
+        font-size: 0.82rem;
+    }
+
+    .opt-correct {
+        background: rgba(16, 185, 129, 0.1);
+        color: #10B981;
+        font-weight: 600;
+    }
+
+    .opt-wrong {
+        background: rgba(239, 68, 68, 0.1);
+        color: #EF4444;
+        text-decoration: line-through;
+    }
+
+    .opt-badge {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.7rem;
+        font-weight: 700;
+        background: var(--stu-border);
+        flex-shrink: 0;
+    }
+
+    .opt-correct .opt-badge {
+        background: #10B981;
+        color: #fff;
+    }
+
+    .opt-wrong .opt-badge {
+        background: #EF4444;
+        color: #fff;
+    }
+
+    @media (max-width: 768px) {
+        .parts-summary {
+            grid-template-columns: 1fr;
+        }
+
+        .review-options {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .q-source {
+        font-size: 0.68rem;
+        font-weight: 600;
+        padding: 0.15rem 0.5rem;
+        border-radius: 20px;
+    }
+
+    .src-py {
+        background: rgba(245, 158, 11, 0.12);
+        color: #D97706;
+    }
+
+    .src-ai {
+        background: rgba(99, 102, 241, 0.12);
+        color: var(--stu-primary);
+    }
+</style>
+
+<script>
+    // Animate score ring
+    var pct = {{ pct }};
+    var circumference = 326.7;
+    var offset = circumference - (pct / 100) * circumference;
+    document.querySelector('.score-arc').style.strokeDashoffset = offset;
+    // Source badges
+    document.querySelectorAll('.q-source').forEach(function (el) {
+        var s = el.getAttribute('data-s');
+        if (s === 'previous_year') {
+            el.classList.add('src-py');
+            el.textContent = '\ud83d\udcc4 PY';
+        } else {
+            el.classList.add('src-ai');
+            el.textContent = '\ud83e\udd16 AI';
+        }
+    });
+</script>
+
+{% if show_confetti %}
+<div class="confetti-container" id="confettiBox"></div>
+<style>
+    .confetti-container {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 9999;
+        overflow: hidden;
+    }
+
+    .confetti-piece {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        opacity: 0;
+        animation: confetti-fall 3s ease-out forwards;
+    }
+
+    @keyframes confetti-fall {
+        0% {
+            transform: translateY(-20px) rotate(0deg);
+            opacity: 1;
+        }
+
+        100% {
+            transform: translateY(100vh) rotate(720deg);
+            opacity: 0;
+        }
+    }
+</style>
+<script>
+    (function () {
+        var colors = ['#6366F1', '#EC4899', '#10B981', '#F59E0B', '#8B5CF6', '#EF4444', '#06B6D4'];
+        var box = document.getElementById('confettiBox');
+        for (var i = 0; i < 80; i++) {
+            var piece = document.createElement('div');
+            piece.className = 'confetti-piece';
+            piece.style.left = Math.random() * 100 + '%';
+            piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+            piece.style.width = (Math.random() * 8 + 5) + 'px';
+            piece.style.height = (Math.random() * 8 + 5) + 'px';
+            piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+            piece.style.animationDelay = (Math.random() * 2) + 's';
+            piece.style.animationDuration = (Math.random() * 2 + 2) + 's';
+            box.appendChild(piece);
+        }
+        setTimeout(function () { box.remove(); }, 5000);
+    })();
+</script>
+{% endif %}
+{% endblock %}

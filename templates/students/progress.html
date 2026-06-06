@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Progress — ExamPlanner AI{% endblock %}
+
+{% block content %}
+<div class="stu-topbar">
+    <div class="greeting">
+        <h1>Your Progress</h1>
+        <p>Track your study progress across all subjects</p>
+    </div>
+    <div class="topbar-actions">
+        <a href="{% url 'dashboard' %}" class="topbar-btn topbar-btn-secondary">Dashboard</a>
+    </div>
+</div>
+
+<!-- Overall Stats Row -->
+<div class="stats-row">
+    <div class="stat-mini">
+        <div class="stat-mini-value">{{ overall_pct }}%</div>
+        <div class="stat-mini-label">Overall Progress</div>
+    </div>
+    <div class="stat-mini">
+        <div class="stat-mini-value">{{ total_completed }}/{{ total_tasks }}</div>
+        <div class="stat-mini-label">Tasks Done</div>
+    </div>
+    <div class="stat-mini">
+        <div class="stat-mini-value">{{ total_tests }}</div>
+        <div class="stat-mini-label">Tests Taken</div>
+    </div>
+    <div class="stat-mini">
+        <div class="stat-mini-value">{{ avg_score|floatformat:0 }}%</div>
+        <div class="stat-mini-label">Avg Test Score</div>
+    </div>
+</div>
+
+<div class="content-grid">
+    <!-- Left: Subject Cards -->
+    <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+        {% for item in subjects_data %}
+        <div class="stu-card subject-progress-card">
+            <div class="stu-card-body">
+                <div class="subj-head">
+                    <h3>{{ item.subject.name }}</h3>
+                    <span class="subj-pct" data-v="{{ item.pct }}">{{ item.pct }}%</span>
+                </div>
+                <div class="progress-bar-wrap">
+                    <div class="progress-bar" style="width: {{ item.pct }}%;"></div>
+                </div>
+                <div class="subj-stats">
+                    <span>{{ item.completed }}/{{ item.total }} tasks</span>
+                    <span>{{ item.tests_count }} tests</span>
+                    {% if item.avg_score is not None %}
+                    <span>Avg: {{ item.avg_score|floatformat:0 }}%</span>
+                    {% endif %}
+                </div>
+                {% if item.test_unlocked %}
+                <a href="{% url 'start_subject_test' item.subject.pk %}" class="test-unlock-btn">Take Test</a>
+                {% elif item.pct < 100 %} <div class="test-locked">Complete all tasks to unlock test
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <div class="stu-card">
+        <div class="stu-card-body">
+            <div class="empty-state">
+                <div class="empty-icon">📊</div>
+                <p>No subjects yet. Create an exam and add subjects to track progress.</p>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Right: Charts -->
+<div style="display: flex; flex-direction: column; gap: 1.25rem;">
+    <div class="stu-card">
+        <div class="stu-card-header">
+            <h3>Test Scores Over Time</h3>
+        </div>
+        <div class="stu-card-body" style="padding-top:0;">
+            <canvas id="scoresChart" height="200"></canvas>
+        </div>
+    </div>
+    <div class="stu-card">
+        <div class="stu-card-header">
+            <h3>Subject Completion</h3>
+        </div>
+        <div class="stu-card-body" style="padding-top:0;">
+            <canvas id="completionChart" height="200"></canvas>
+        </div>
+    </div>
+</div>
+</div>
+
+<style>
+    .stats-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .stat-mini {
+        background: var(--stu-card-bg);
+        border: 1px solid var(--stu-border);
+        border-radius: var(--stu-radius);
+        padding: 1.25rem;
+        text-align: center;
+    }
+
+    .stat-mini-value {
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: var(--stu-primary);
+    }
+
+    .stat-mini-label {
+        font-size: 0.78rem;
+        color: var(--stu-text-muted);
+        margin-top: 0.25rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .subj-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.75rem;
+    }
+
+    .subj-head h3 {
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    .subj-pct {
+        font-size: 0.88rem;
+        font-weight: 800;
+        color: var(--stu-text-muted);
+    }
+
+    .subj-pct.pct-mid {
+        color: #F59E0B;
+    }
+
+    .subj-pct.pct-done {
+        color: var(--stu-success);
+    }
+
+    .progress-bar-wrap {
+        height: 8px;
+        background: var(--stu-border);
+        border-radius: 50px;
+        overflow: hidden;
+        margin-bottom: 0.75rem;
+    }
+
+    .progress-bar {
+        height: 100%;
+        background: linear-gradient(90deg, var(--stu-primary), var(--stu-secondary));
+        border-radius: 50px;
+        transition: width 0.6s;
+    }
+
+    .subj-stats {
+        display: flex;
+        gap: 1.5rem;
+        font-size: 0.78rem;
+        color: var(--stu-text-muted);
+        margin-bottom: 0.75rem;
+    }
+
+    .test-unlock-btn {
+        display: inline-block;
+        padding: 0.5rem 1.2rem;
+        background: linear-gradient(135deg, var(--stu-primary), var(--stu-secondary));
+        color: #fff;
+        border-radius: 50px;
+        font-size: 0.82rem;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+    .test-unlock-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35);
+    }
+
+    .test-locked {
+        font-size: 0.78rem;
+        color: var(--stu-text-muted);
+        padding: 0.4rem 0;
+        font-style: italic;
+    }
+
+    @media (max-width: 768px) {
+        .stats-row {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Test Scores Chart
+    var scoresCtx = document.getElementById('scoresChart').getContext('2d');
+    new Chart(scoresCtx, {
+        type: 'line',
+        data: {
+            labels: {{ test_dates| safe }},
+        datasets: [{
+            label: 'Score %',
+            data: {{ test_scores| safe }},
+        borderColor: '#6366F1',
+        backgroundColor: 'rgba(99,102,241,0.1)',
+        fill: true,
+        tension: 0.4,
+        pointBackgroundColor: '#6366F1',
+        pointRadius: 4
+        }]
+    },
+        options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { min: 0, max: 100, ticks: { callback: function (v) { return v + '%'; } } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+
+    // Subject Completion Chart
+    var compCtx = document.getElementById('completionChart').getContext('2d');
+    new Chart(compCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ subject_names| safe }},
+        datasets: [{
+            label: 'Completed %',
+            data: {{ subject_pcts| safe }},
+        backgroundColor: function (ctx) {
+            var v = ctx.raw;
+            return v >= 100 ? '#10B981' : v >= 50 ? '#F59E0B' : '#6366F1';
+        },
+        borderRadius: 8,
+        maxBarThickness: 40
+        }]
+    },
+        options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { min: 0, max: 100, ticks: { callback: function (v) { return v + '%'; } } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+    // Color percentage badges
+    document.querySelectorAll('.subj-pct').forEach(function (el) {
+        var v = parseInt(el.getAttribute('data-v') || '0');
+        if (v >= 100) el.style.color = '#10B981';
+        else if (v >= 50) el.style.color = '#F59E0B';
+    });
+</script>
+{% endblock %}

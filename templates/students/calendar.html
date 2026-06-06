@@ -1,0 +1,252 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Calendar — ExamPlanner{% endblock %}
+
+{% block content %}
+<div class="stu-topbar">
+    <div class="greeting">
+        <h1>📅 Study Calendar</h1>
+        <p>Your exams, study schedule, and tests</p>
+    </div>
+    <div class="topbar-actions">
+        <a href="{% url 'export_pdf' %}?type=plan" class="topbar-btn topbar-btn-secondary">📥 Export Plan</a>
+        <a href="{% url 'export_pdf' %}?type=results" class="topbar-btn topbar-btn-secondary">📥 Export Results</a>
+        <a href="{% url 'dashboard' %}" class="topbar-btn topbar-btn-primary">Dashboard</a>
+    </div>
+</div>
+
+<!-- Month Navigation -->
+<div class="cal-nav">
+    <a href="?year={{ prev_y }}&month={{ prev_m }}" class="cal-arrow">◀</a>
+    <h2 class="cal-month">{{ month_name }} {{ year }}</h2>
+    <a href="?year={{ next_y }}&month={{ next_m }}" class="cal-arrow">▶</a>
+</div>
+
+<!-- Legend -->
+<div class="cal-legend">
+    <span class="legend-item"><span class="legend-dot exam-dot"></span> Exam</span>
+    <span class="legend-item"><span class="legend-dot plan-dot"></span> Study Plan</span>
+    <span class="legend-item"><span class="legend-dot test-dot"></span> Test Taken</span>
+</div>
+
+<!-- Calendar Grid -->
+<div class="cal-grid">
+    <div class="cal-day-header">Mon</div>
+    <div class="cal-day-header">Tue</div>
+    <div class="cal-day-header">Wed</div>
+    <div class="cal-day-header">Thu</div>
+    <div class="cal-day-header">Fri</div>
+    <div class="cal-day-header">Sat</div>
+    <div class="cal-day-header">Sun</div>
+
+    {% for week in weeks %}
+    {% for day in week %}
+    <div class="cal-cell {% if day == today %}cal-today{% endif %} {% if day.month != month %}cal-other{% endif %}">
+        <span class="cal-date">{{ day.day }}</span>
+        {% if day in exam_dates %}
+        <div class="cal-event cal-exam" title="{{ exam_dates|dictsort:day }}">📅 {{ exam_dates|dictsort:day }}</div>
+        {% endif %}
+    </div>
+    {% endfor %}
+    {% endfor %}
+</div>
+
+<style>
+    .cal-nav {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .cal-month {
+        font-size: 1.2rem;
+        font-weight: 800;
+    }
+
+    .cal-arrow {
+        text-decoration: none;
+        font-size: 1.1rem;
+        background: var(--stu-card-bg);
+        border: 1px solid var(--stu-border);
+        border-radius: 10px;
+        padding: 0.4rem 0.8rem;
+        color: var(--stu-text);
+        transition: all 0.2s;
+    }
+
+    .cal-arrow:hover {
+        border-color: var(--stu-primary);
+    }
+
+    .cal-legend {
+        display: flex;
+        gap: 1.25rem;
+        justify-content: center;
+        margin-bottom: 1rem;
+        font-size: 0.78rem;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .legend-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+    }
+
+    .exam-dot {
+        background: #EF4444;
+    }
+
+    .plan-dot {
+        background: #6366F1;
+    }
+
+    .test-dot {
+        background: #10B981;
+    }
+
+    .cal-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 2px;
+        background: var(--stu-border);
+        border-radius: var(--stu-radius);
+        overflow: hidden;
+    }
+
+    .cal-day-header {
+        background: var(--stu-primary);
+        color: #fff;
+        text-align: center;
+        padding: 0.5rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+
+    .cal-cell {
+        background: var(--stu-card-bg);
+        min-height: 80px;
+        padding: 0.4rem;
+        position: relative;
+    }
+
+    .cal-other {
+        opacity: 0.3;
+    }
+
+    .cal-today {
+        background: rgba(99, 102, 241, 0.08);
+        box-shadow: inset 0 0 0 2px var(--stu-primary);
+    }
+
+    .cal-date {
+        font-size: 0.75rem;
+        font-weight: 700;
+        display: block;
+        margin-bottom: 0.2rem;
+    }
+
+    .cal-event {
+        font-size: 0.6rem;
+        padding: 0.15rem 0.3rem;
+        border-radius: 4px;
+        margin-bottom: 2px;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .cal-exam {
+        background: rgba(239, 68, 68, 0.1);
+        color: #EF4444;
+        font-weight: 600;
+    }
+
+    .cal-plan {
+        background: rgba(99, 102, 241, 0.1);
+        color: #6366F1;
+    }
+
+    .cal-test {
+        background: rgba(16, 185, 129, 0.1);
+        color: #10B981;
+    }
+
+    @media (max-width: 768px) {
+        .cal-cell {
+            min-height: 50px;
+        }
+    }
+</style>
+
+<script>
+    // Populate events via JS since Django dict lookups with date keys are tricky
+    var examDates = {};
+    var planDates = {};
+    var testDates = {};
+    {% for date, name in exam_dates.items %}
+    examDates['{{ date|date:"Y-m-d" }}'] = '{{ name }}';
+    {% endfor %}
+    {% for date, subjects in plan_dates.items %}
+    planDates['{{ date|date:"Y-m-d" }}'] = '{{ subjects|join:", " }}';
+    {% endfor %}
+    {% for date, subjects in test_dates.items %}
+    testDates['{{ date|date:"Y-m-d" }}'] = '{{ subjects|join:", " }}';
+    {% endfor %}
+
+    document.querySelectorAll('.cal-cell').forEach(function (cell) {
+        var dateEl = cell.querySelector('.cal-date');
+        if (!dateEl) return;
+        // Build date string from cell position
+        var day = parseInt(dateEl.textContent);
+        if (isNaN(day)) return;
+
+        // Remove the server-rendered events (they use dict lookup which doesn't work well)
+        cell.querySelectorAll('.cal-event').forEach(function (e) { e.remove(); });
+    });
+
+    // Re-populate with JS data
+    var cells = document.querySelectorAll('.cal-cell');
+    var weeks = {{ weeks| length }};
+    {% for week in weeks %}
+    {% for day in week %}
+    (function () {
+        var dateStr = '{{ day|date:"Y-m-d" }}';
+        var cellIdx = {{ forloop.parentloop.counter0 }
+    } * 7 + {{ forloop.counter0 }} + 7; // +7 for headers
+    var cell = document.querySelectorAll('.cal-grid > div')[cellIdx];
+    if (!cell) return;
+    if (examDates[dateStr]) {
+        var ev = document.createElement('div');
+        ev.className = 'cal-event cal-exam';
+        ev.textContent = '📅 ' + examDates[dateStr];
+        ev.title = examDates[dateStr];
+        cell.appendChild(ev);
+    }
+    if (planDates[dateStr]) {
+        var ev = document.createElement('div');
+        ev.className = 'cal-event cal-plan';
+        ev.textContent = '📖 ' + planDates[dateStr];
+        ev.title = planDates[dateStr];
+        cell.appendChild(ev);
+    }
+    if (testDates[dateStr]) {
+        var ev = document.createElement('div');
+        ev.className = 'cal-event cal-test';
+        ev.textContent = '🧪 ' + testDates[dateStr];
+        ev.title = testDates[dateStr];
+        cell.appendChild(ev);
+    }
+}) ();
+    {% endfor %}
+    {% endfor %}
+</script>
+{% endblock %}

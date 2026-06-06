@@ -1,0 +1,390 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ object.name }} — ExamPlanner AI{% endblock %}
+
+{% block content %}
+<div class="stu-topbar">
+    <div class="greeting">
+        <h1>📚 {{ object.name }}</h1>
+        <p>Exam on <span>{{ object.date|date:"F d, Y" }}</span>
+            · <span>{{ object.get_schedule_mode_display }}</span> mode
+            · <span>{{ object.hours_per_day }}h/day</span></p>
+    </div>
+    <div class="topbar-actions">
+        <a href="{% url 'generate_plan' object.pk %}" class="topbar-btn topbar-btn-primary">
+            🤖 Generate AI Study Plan
+        </a>
+        <a href="{% url 'dashboard' %}" class="topbar-btn topbar-btn-secondary">← Dashboard</a>
+    </div>
+</div>
+
+<div class="content-grid">
+    <!-- Left: Subjects & Files -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        {% for subject in object.subjects.all %}
+        <div class="stu-card">
+            <div class="stu-card-header">
+                <h3>📖 {{ subject.name }}</h3>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                    {% if subject.progress_pct > 0 %}
+                    <span class="card-badge">{{ subject.progress_pct }}%</span>
+                    {% endif %}
+                    {% if subject.all_tasks_done %}
+                    <span
+                        style="background: var(--stu-success-light); color: var(--stu-success); padding: 0.2rem 0.6rem; border-radius: 50px; font-size: 0.7rem; font-weight: 600;">✓
+                        Complete</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="stu-card-body">
+                <!-- Topics -->
+                {% if subject.topics.all %}
+                <div style="margin-bottom: 1.25rem;">
+                    <div
+                        style="font-size: 0.78rem; font-weight: 700; color: var(--stu-text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem;">
+                        Key Topics</div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                        {% for topic in subject.topics.all|slice:":8" %}
+                        <span style="background: var(--stu-primary-light); color: var(--stu-primary); padding: 0.25rem 0.7rem; border-radius: 50px; font-size: 0.75rem; font-weight: 500;">{{ topic.name }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Uploaded Files -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+                    <!-- Syllabi -->
+                    <div>
+                        <div
+                            style="font-size: 0.78rem; font-weight: 700; color: var(--stu-text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem;">
+                            Syllabus Files</div>
+                        {% for syl in subject.syllabi.all %}
+                        <div class="file-chip">📄 {{ syl.original_name|default:syl.file.name|truncatechars:30 }}</div>
+                        {% empty %}
+                        <div style="font-size: 0.8rem; color: var(--stu-text-muted);">No files yet</div>
+                        {% endfor %}
+                        {% if subject.syllabi.all %}
+                        <a href="{% url 'reanalyze_subject' subject.pk %}" style="display: inline-block; margin-top: 0.5rem; font-size: 0.72rem; font-weight: 700;
+                                  color: var(--stu-primary); background: var(--stu-primary-light);
+                                  border: 1px solid rgba(99,102,241,0.25); border-radius: 20px;
+                                  padding: 0.2rem 0.65rem; text-decoration: none; transition: all 0.2s;"
+                            title="Re-run syllabus topic extraction with improved AI logic">
+                            🔄 Re-analyze Topics
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    <!-- Question Papers -->
+                    <div>
+                        <div
+                            style="font-size: 0.78rem; font-weight: 700; color: var(--stu-text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem;">
+                            Question Papers</div>
+                        {% for qp in subject.question_papers.all %}
+                        <div class="file-chip">📋 {{ qp.original_name|default:qp.file.name|truncatechars:25 }} {{ qp.year|default:"" }}</div>
+                        {% empty %}
+                        <div style="font-size: 0.8rem; color: var(--stu-text-muted);">No papers yet</div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Upload Forms -->
+                <div
+                    style="border-top: 1px solid var(--stu-border); padding-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <!-- Syllabus Upload -->
+                    <form action="{% url 'upload_syllabus' subject.pk %}" method="post" enctype="multipart/form-data"
+                        class="upload-form">
+                        {% csrf_token %}
+                        <label class="upload-label">Upload Syllabus</label>
+                        <input type="file" name="file" required class="upload-input" accept=".pdf,.txt" multiple>
+                        <button type="submit" class="upload-btn">📤 Analyze</button>
+                        <small style="color:var(--stu-text-muted);font-size:0.65rem;margin-top:0.25rem;display:block;">
+                            📄 PDF or TXT · <strong>TXT gives best results</strong>
+                        </small>
+                    </form>
+                    <!-- Question Paper Upload -->
+                    <form action="{% url 'upload_question_paper' subject.pk %}" method="post"
+                        enctype="multipart/form-data" class="upload-form">
+                        {% csrf_token %}
+                        <label class="upload-label">Upload Question Paper</label>
+                        <input type="file" name="file" required class="upload-input" multiple>
+                        <input type="number" name="year" placeholder="Year" class="upload-year" min="2000" max="2030">
+                        <button type="submit" class="upload-btn">📤 Upload</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="stu-card">
+            <div class="stu-card-body">
+                <div class="empty-state">
+                    <div class="empty-icon">📖</div>
+                    <p>No subjects added yet. Add subjects to get started!</p>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Right sidebar -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <!-- Upload Timetable Card -->
+        <div class="stu-card">
+            <div class="stu-card-header">
+                <h3>📅 Upload Timetable</h3>
+            </div>
+            <div class="stu-card-body">
+                <p style="font-size: 0.82rem; color: var(--stu-text-muted); margin-bottom: 1rem;">Upload your exam
+                    timetable PDF — subjects and dates will be auto-extracted and a study plan will be generated.</p>
+                <form action="{% url 'upload_timetable' object.pk %}" method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="timetable-drop-zone" id="dropZone">
+                        <div style="font-size: 2rem; margin-bottom: 0.5rem;">📄</div>
+                        <p style="font-size: 0.82rem; font-weight: 600; color: var(--stu-text-secondary);">Drop
+                            timetable PDF here</p>
+                        <p style="font-size: 0.75rem; color: var(--stu-text-muted);">or click to browse</p>
+                        <input type="file" name="timetable" accept=".pdf" required id="timetableInput"
+                            style="position:absolute;width:100%;height:100%;top:0;left:0;opacity:0;cursor:pointer;">
+                    </div>
+                    <div id="fileName"
+                        style="font-size: 0.8rem; color: var(--stu-primary); margin: 0.5rem 0; display:none;"></div>
+                    <button type="submit" class="submit-btn" style="margin-top: 0.5rem;">📤 Upload &amp;
+                        Analyze</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Add Subject Card -->
+        <div class="stu-card">
+            <div class="stu-card-header">
+                <h3>➕ Add Subject</h3>
+            </div>
+            <div class="stu-card-body">
+                <form action="{% url 'add_subject' object.pk %}" method="post">
+                    {% csrf_token %}
+                    <div class="form-field">
+                        <label class="field-label">Subject Name</label>
+                        <div class="field-input-wrap">
+                            <span class="field-icon">📖</span>
+                            <input type="text" name="name" placeholder="e.g. Mathematics" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="submit-btn">Add Subject</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Exam Info Card -->
+        <div class="stu-card">
+            <div class="stu-card-header">
+                <h3>ℹ️ Exam Info</h3>
+            </div>
+            <div class="stu-card-body">
+                <div class="info-row">
+                    <span class="info-label">Mode</span>
+                    <span class="info-value">{{ object.get_schedule_mode_display }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Hours/Day</span>
+                    <span class="info-value">{{ object.hours_per_day }}h</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Subjects</span>
+                    <span class="info-value">{{ object.subjects.count }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Created</span>
+                    <span class="info-value">{{ object.created_at|date:"M d" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-field {
+        margin-bottom: 1.25rem;
+    }
+
+    .field-label {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: var(--stu-text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.5rem;
+    }
+
+    .field-input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .field-icon {
+        position: absolute;
+        left: 14px;
+        font-size: 1rem;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .field-input-wrap input {
+        width: 100%;
+        padding: 0.8rem 1rem 0.8rem 2.75rem;
+        background: #F8FAFC;
+        border: 1.5px solid var(--stu-border);
+        border-radius: var(--stu-radius-sm);
+        color: var(--stu-text);
+        font-size: 0.95rem;
+        font-family: 'Outfit';
+        outline: none;
+        transition: border-color 0.2s;
+        box-sizing: border-box;
+    }
+
+    .field-input-wrap input:focus {
+        border-color: var(--stu-primary);
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+
+    .submit-btn {
+        width: 100%;
+        padding: 0.75rem;
+        background: linear-gradient(135deg, var(--stu-primary), var(--stu-secondary));
+        border: none;
+        border-radius: 60px;
+        color: #fff;
+        font-size: 0.9rem;
+        font-weight: 700;
+        font-family: 'Outfit';
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .submit-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(99, 102, 241, 0.35);
+    }
+
+    /* File chips */
+    .file-chip {
+        font-size: 0.78rem;
+        padding: 0.35rem 0.7rem;
+        background: #F8FAFC;
+        border: 1px solid var(--stu-border);
+        border-radius: 8px;
+        margin-bottom: 0.35rem;
+        color: var(--stu-text-secondary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Upload forms */
+    .upload-form {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .upload-label {
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--stu-text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .upload-input {
+        font-size: 0.8rem;
+        font-family: 'Outfit';
+        padding: 0.4rem;
+        border: 1px dashed var(--stu-border);
+        border-radius: 8px;
+        background: #FAFBFC;
+    }
+
+    .upload-year {
+        font-size: 0.8rem;
+        font-family: 'Outfit';
+        padding: 0.4rem 0.6rem;
+        border: 1px solid var(--stu-border);
+        border-radius: 8px;
+        width: 80px;
+    }
+
+    .upload-btn {
+        font-size: 0.78rem;
+        font-weight: 600;
+        font-family: 'Outfit';
+        padding: 0.45rem 0.8rem;
+        background: var(--stu-primary-light);
+        color: var(--stu-primary);
+        border: 1px solid rgba(99, 102, 241, 0.2);
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .upload-btn:hover {
+        background: var(--stu-primary);
+        color: #fff;
+    }
+
+    /* Info rows */
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.6rem 0;
+        border-bottom: 1px solid var(--stu-border);
+    }
+
+    .info-row:last-child {
+        border-bottom: none;
+    }
+
+    .info-label {
+        font-size: 0.82rem;
+        color: var(--stu-text-muted);
+    }
+
+    .info-value {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--stu-text);
+    }
+
+    /* Timetable drop zone */
+    .timetable-drop-zone {
+        position: relative;
+        border: 2px dashed var(--stu-border);
+        border-radius: 12px;
+        padding: 1.5rem;
+        text-align: center;
+        transition: all 0.3s;
+        background: #FAFBFC;
+    }
+
+    .timetable-drop-zone:hover,
+    .timetable-drop-zone.dragover {
+        border-color: var(--stu-primary);
+        background: var(--stu-primary-light);
+    }
+</style>
+
+<script>
+    // Show filename when timetable is selected
+    var inp = document.getElementById('timetableInput');
+    var nameEl = document.getElementById('fileName');
+    if (inp && nameEl) {
+        inp.addEventListener('change', function () {
+            if (this.files.length > 0) {
+                nameEl.textContent = '📎 ' + this.files[0].name;
+                nameEl.style.display = 'block';
+            }
+        });
+    }
+</script>
+{% endblock %}

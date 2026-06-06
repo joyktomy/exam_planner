@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ExamPlanner AI — Smart Exam Preparation</title>
+    <meta name="description"
+        content="AI-powered smart exam preparation planner. Generate personalized study plans, track progress, and ace your exams.">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <style>
+        /* ── Reset & Base ── */
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(160deg, #FFFDE7 0%, #FFF8E1 30%, #FFFFFF 60%, #FFF9C4 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            color: #333;
+            position: relative;
+        }
+
+        /* ── Three.js Canvas ── */
+        #three-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* ── Doodle grid overlay ── */
+        .doodle-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+            background-image:
+                radial-gradient(circle, rgba(255, 193, 7, 0.06) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* ── Doodle Cat ── */
+        .doodle-cat {
+            position: fixed;
+            z-index: 3;
+            pointer-events: none;
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.1));
+        }
+
+        .doodle-cat svg {
+            width: 90px;
+            height: 70px;
+        }
+
+        .cat-legs {
+            animation: legWiggle 0.3s ease-in-out infinite alternate;
+            transform-origin: top center;
+        }
+
+        .cat-tail {
+            animation: tailWag 0.6s ease-in-out infinite alternate;
+            transform-origin: left center;
+        }
+
+        .cat-pose {
+            width: 90px;
+            height: 70px;
+            display: none;
+        }
+
+        .cat-pose.active {
+            display: block;
+        }
+
+        #cat-run {
+            display: block;
+        }
+
+        /* ZZZ floating animation */
+        .cat-zzz text {
+            animation: zzzFloat 2s ease-in-out infinite;
+        }
+
+        .cat-zzz text:nth-child(1) {
+            animation-delay: 0s;
+        }
+
+        .cat-zzz text:nth-child(2) {
+            animation-delay: 0.4s;
+        }
+
+        .cat-zzz text:nth-child(3) {
+            animation-delay: 0.8s;
+        }
+
+        @keyframes zzzFloat {
+
+            0%,
+            100% {
+                transform: translateY(0);
+                opacity: 0.3;
+            }
+
+            50% {
+                transform: translateY(-6px);
+                opacity: 0.7;
+            }
+        }
+
+        /* Tongue licking animation */
+        .cat-tongue {
+            animation: tongueLick 0.8s ease-in-out infinite;
+        }
+
+        @keyframes tongueLick {
+
+            0%,
+            100% {
+                transform: translateY(0) scaleY(1);
+            }
+
+            50% {
+                transform: translateY(2px) scaleY(1.2);
+            }
+        }
+
+        /* Paw bob */
+        .cat-lick-paw {
+            animation: pawBob 1s ease-in-out infinite;
+        }
+
+        @keyframes pawBob {
+
+            0%,
+            100% {
+                transform: translateY(0) rotate(0deg);
+            }
+
+            50% {
+                transform: translateY(-3px) rotate(-5deg);
+            }
+        }
+
+        /* Stretch front legs pulse */
+        .cat-stretch-legs {
+            animation: stretchPulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes stretchPulse {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            50% {
+                transform: translateX(-4px);
+            }
+        }
+
+        @keyframes legWiggle {
+            0% {
+                transform: rotate(-8deg);
+            }
+
+            100% {
+                transform: rotate(8deg);
+            }
+        }
+
+        @keyframes tailWag {
+            0% {
+                transform: rotate(-15deg);
+            }
+
+            100% {
+                transform: rotate(15deg);
+            }
+        }
+
+        /* ── Extra floating doodle elements (CSS) ── */
+        .doodle-star {
+            position: fixed;
+            pointer-events: none;
+            z-index: 2;
+            opacity: 0.15;
+            font-size: 2rem;
+            animation: floatStar 6s ease-in-out infinite;
+        }
+
+        .doodle-star:nth-child(1) {
+            top: 10%;
+            left: 8%;
+            animation-delay: 0s;
+        }
+
+        .doodle-star:nth-child(2) {
+            top: 20%;
+            right: 12%;
+            animation-delay: 1.5s;
+            font-size: 1.5rem;
+        }
+
+        .doodle-star:nth-child(3) {
+            bottom: 25%;
+            left: 15%;
+            animation-delay: 3s;
+            font-size: 1.2rem;
+        }
+
+        .doodle-star:nth-child(4) {
+            top: 60%;
+            right: 8%;
+            animation-delay: 2s;
+        }
+
+        .doodle-star:nth-child(5) {
+            bottom: 15%;
+            right: 25%;
+            animation-delay: 4s;
+            font-size: 1.8rem;
+        }
+
+        @keyframes floatStar {
+
+            0%,
+            100% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 0.15;
+            }
+
+            50% {
+                transform: translateY(-20px) rotate(180deg);
+                opacity: 0.3;
+            }
+        }
+
+        /* ── Content container ── */
+        .hero-content {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        /* ── Logo icon ── */
+        .hero-icon {
+            width: 80px;
+            height: 80px;
+            border-radius: 22px;
+            background: linear-gradient(135deg, #FFD54F, #FFB300);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2rem;
+            box-shadow: 0 12px 40px rgba(255, 193, 7, 0.35);
+            margin-bottom: 1.8rem;
+            animation: iconBounce 3s ease-in-out infinite;
+        }
+
+        @keyframes iconBounce {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        /* ── Title with 3D letter animation ── */
+        .hero-title {
+            font-size: 4.5rem;
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 1.2rem;
+            perspective: 800px;
+            user-select: none;
+        }
+
+        .hero-title .letter {
+            display: inline-block;
+            transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+                color 0.3s, text-shadow 0.3s;
+            transform-style: preserve-3d;
+            cursor: default;
+            color: #333;
+            position: relative;
+        }
+
+        .hero-title .letter.gold {
+            color: #FFB300;
+        }
+
+        .hero-title .letter:hover {
+            transform: rotateY(360deg) scale(1.15);
+            color: #FF8F00;
+            text-shadow: 0 0 30px rgba(255, 179, 0, 0.5),
+                0 0 60px rgba(255, 179, 0, 0.2);
+        }
+
+        .hero-title .letter.space {
+            width: 0.4em;
+        }
+
+        /* Entrance animation for letters */
+        .hero-title .letter {
+            opacity: 0;
+            transform: rotateX(90deg) translateY(40px);
+            animation: letterEntrance 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        @keyframes letterEntrance {
+            to {
+                opacity: 1;
+                transform: rotateX(0deg) translateY(0);
+            }
+        }
+
+        /* ── Subtitle / Description ── */
+        .hero-subtitle {
+            font-size: 1.25rem;
+            font-weight: 400;
+            color: #666;
+            max-width: 560px;
+            line-height: 1.7;
+            margin-bottom: 2.5rem;
+            opacity: 0;
+            animation: fadeUp 0.8s ease 1.5s forwards;
+        }
+
+        .hero-subtitle strong {
+            color: #FFB300;
+            font-weight: 600;
+        }
+
+        @keyframes fadeUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+        }
+
+        /* ── Feature pills ── */
+        .feature-pills {
+            display: flex;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 2.5rem;
+            opacity: 0;
+            animation: fadeUp 0.8s ease 1.8s forwards;
+        }
+
+        .pill {
+            background: rgba(255, 213, 79, 0.18);
+            border: 1px solid rgba(255, 193, 7, 0.3);
+            color: #F57F17;
+            padding: 0.5rem 1.1rem;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s;
+        }
+
+        .pill:hover {
+            background: rgba(255, 213, 79, 0.35);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(255, 193, 7, 0.2);
+        }
+
+        /* ── CTA Button ── */
+        .cta-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 1rem 2.5rem;
+            background: linear-gradient(135deg, #FFD54F, #FFB300);
+            border: none;
+            border-radius: 60px;
+            color: #3E2723;
+            font-size: 1.15rem;
+            font-weight: 700;
+            font-family: 'Outfit', sans-serif;
+            cursor: pointer;
+            text-decoration: none;
+            box-shadow: 0 8px 32px rgba(255, 179, 0, 0.35);
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            opacity: 0;
+            animation: fadeUp 0.8s ease 2.1s forwards;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .cta-btn:hover::before {
+            left: 100%;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 12px 44px rgba(255, 179, 0, 0.45);
+        }
+
+        .cta-btn:active {
+            transform: translateY(0) scale(1);
+        }
+
+        .cta-arrow {
+            font-size: 1.3rem;
+            transition: transform 0.3s;
+        }
+
+        .cta-btn:hover .cta-arrow {
+            transform: translateX(4px);
+        }
+
+        /* ── Sparkle particles (CSS) ── */
+        .sparkle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 2;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: #FFD54F;
+            animation: sparkleFloat 4s ease-in-out infinite;
+        }
+
+        @keyframes sparkleFloat {
+
+            0%,
+            100% {
+                opacity: 0;
+                transform: translateY(0) scale(0);
+            }
+
+            20% {
+                opacity: 1;
+                transform: translateY(-20px) scale(1);
+            }
+
+            80% {
+                opacity: 0.5;
+                transform: translateY(-80px) scale(0.5);
+            }
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 768px) {
+            .hero-title {
+                font-size: 2.8rem;
+            }
+
+            .hero-subtitle {
+                font-size: 1.05rem;
+            }
+
+            .cta-btn {
+                padding: 0.85rem 2rem;
+                font-size: 1rem;
+            }
+
+            .hero-icon {
+                width: 60px;
+                height: 60px;
+                font-size: 1.6rem;
+            }
+
+            .doodle-cat svg {
+                width: 60px;
+                height: 48px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .hero-title {
+                font-size: 2.2rem;
+            }
+
+            .feature-pills {
+                gap: 0.5rem;
+            }
+
+            .pill {
+                font-size: 0.75rem;
+                padding: 0.4rem 0.8rem;
+            }
+        }
+
+        /* ═══ Dark Mode ═══ */
+        [data-theme="dark"] body {
+            background: linear-gradient(160deg, #0F172A 0%, #1E293B 40%, #0F172A 100%) !important;
+            color: #E2E8F0;
+        }
+
+        [data-theme="dark"] .hero-title .letter {
+            color: #E2E8F0;
+        }
+
+        [data-theme="dark"] .hero-title .letter.gold {
+            color: #818CF8;
+        }
+
+        [data-theme="dark"] .hero-title .letter:hover {
+            color: #A5B4FC;
+            text-shadow: 0 0 30px rgba(99, 102, 241, 0.5), 0 0 60px rgba(99, 102, 241, 0.2);
+        }
+
+        [data-theme="dark"] .hero-subtitle {
+            color: #94A3B8;
+        }
+
+        [data-theme="dark"] .hero-subtitle strong {
+            color: #818CF8;
+        }
+
+        [data-theme="dark"] .hero-icon {
+            background: linear-gradient(135deg, #6366F1, #818CF8);
+            box-shadow: 0 12px 40px rgba(99, 102, 241, 0.35);
+        }
+
+        [data-theme="dark"] .pill {
+            background: rgba(99, 102, 241, 0.15);
+            border-color: rgba(99, 102, 241, 0.25);
+            color: #A5B4FC;
+        }
+
+        [data-theme="dark"] .pill:hover {
+            background: rgba(99, 102, 241, 0.3);
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.2);
+        }
+
+        [data-theme="dark"] .cta-btn {
+            background: linear-gradient(135deg, #6366F1, #818CF8);
+            color: #fff;
+            box-shadow: 0 8px 32px rgba(99, 102, 241, 0.35);
+        }
+
+        [data-theme="dark"] .cta-btn:hover {
+            box-shadow: 0 12px 44px rgba(99, 102, 241, 0.45);
+        }
+
+        [data-theme="dark"] .doodle-overlay {
+            background-image: radial-gradient(circle, rgba(99, 102, 241, 0.04) 1px, transparent 1px);
+        }
+
+        [data-theme="dark"] .doodle-star {
+            color: #818CF8;
+            opacity: 0.1;
+        }
+
+        [data-theme="dark"] .sparkle {
+            background: #818CF8;
+        }
+
+        /* Dark mode toggle (same as auth.css) */
+        .dark-toggle {
+            position: fixed;
+            top: 1.5rem;
+            right: 1.5rem;
+            z-index: 1000;
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 179, 0, 0.25);
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.4s ease, background 0.5s ease, border-color 0.5s ease;
+            animation: togglePulseIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes togglePulseIn {
+            0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .dark-toggle:hover {
+            transform: scale(1.15) rotate(15deg);
+            box-shadow: 0 6px 28px rgba(255, 179, 0, 0.25), 0 0 20px rgba(255, 179, 0, 0.15);
+            border-color: rgba(255, 179, 0, 0.5);
+        }
+
+        .dark-toggle:active {
+            transform: scale(0.95) rotate(-10deg);
+        }
+
+        .dark-toggle .toggle-icon {
+            display: inline-block;
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            line-height: 1;
+        }
+
+        .dark-toggle:hover .toggle-icon {
+            transform: rotate(30deg) scale(1.2);
+        }
+
+        .dark-toggle.animating .toggle-icon {
+            animation: iconMorph 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes iconMorph {
+            0% { transform: scale(1) rotate(0deg); }
+            30% { transform: scale(0) rotate(180deg); }
+            60% { transform: scale(1.3) rotate(360deg); }
+            100% { transform: scale(1) rotate(360deg); }
+        }
+
+        .dark-toggle::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 179, 0, 0.4);
+            opacity: 0;
+            transform: scale(1);
+            pointer-events: none;
+            transition: none;
+        }
+
+        .dark-toggle.ripple::after {
+            animation: toggleRipple 0.6s ease-out;
+        }
+
+        @keyframes toggleRipple {
+            0% { transform: scale(1); opacity: 0.6; }
+            100% { transform: scale(2.2); opacity: 0; }
+        }
+
+        [data-theme="dark"] .dark-toggle {
+            background: rgba(30, 41, 59, 0.85);
+            border-color: rgba(99, 102, 241, 0.25);
+        }
+
+        [data-theme="dark"] .dark-toggle:hover {
+            box-shadow: 0 6px 28px rgba(99, 102, 241, 0.25), 0 0 20px rgba(99, 102, 241, 0.15);
+            border-color: rgba(99, 102, 241, 0.5);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Three.js Canvas for 3D floating objects -->
+    <canvas id="three-canvas"></canvas>
+
+    <!-- Doodle grid overlay -->
+    <div class="doodle-overlay"></div>
+
+    <!-- Decorative floating stars -->
+    <div class="doodle-star">✦</div>
+    <div class="doodle-star">✧</div>
+    <div class="doodle-star">✦</div>
+    <div class="doodle-star">✧</div>
+    <div class="doodle-star">✦</div>
+
+    <!-- CSS sparkle particles -->
+    <div class="sparkle" style="top:15%; left:20%; animation-delay:0s;"></div>
+    <div class="sparkle" style="top:30%; left:70%; animation-delay:1s;"></div>
+    <div class="sparkle" style="top:55%; left:35%; animation-delay:2s;"></div>
+    <div class="sparkle" style="top:70%; left:80%; animation-delay:0.5s;"></div>
+    <div class="sparkle" style="top:25%; left:90%; animation-delay:3s;"></div>
+    <div class="sparkle" style="top:80%; left:15%; animation-delay:1.5s;"></div>
+    <div class="sparkle" style="top:45%; left:55%; animation-delay:2.5s;"></div>
+    <div class="sparkle" style="top:10%; left:45%; animation-delay:3.5s;"></div>
+
+    <!-- Doodle Cat — Multi-pose container -->
+    <div class="doodle-cat" id="doodle-cat">
+        <!-- POSE: Running -->
+        <svg class="cat-pose" id="cat-run" viewBox="0 0 120 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="60" cy="55" rx="30" ry="18" fill="#FFB300" stroke="#E65100" stroke-width="2" />
+            <circle cx="35" cy="38" r="16" fill="#FFD54F" stroke="#E65100" stroke-width="2" />
+            <polygon points="24,28 20,12 32,24" fill="#FFD54F" stroke="#E65100" stroke-width="2" />
+            <polygon points="46,28 50,12 38,24" fill="#FFD54F" stroke="#E65100" stroke-width="2" />
+            <polygon points="25,26 23,16 31,24" fill="#FFE082" />
+            <polygon points="45,26 47,16 39,24" fill="#FFE082" />
+            <ellipse cx="30" cy="36" rx="3" ry="3.5" fill="#3E2723" />
+            <ellipse cx="40" cy="36" rx="3" ry="3.5" fill="#3E2723" />
+            <circle cx="31" cy="35" r="1" fill="white" />
+            <circle cx="41" cy="35" r="1" fill="white" />
+            <ellipse cx="35" cy="42" rx="2" ry="1.5" fill="#E65100" />
+            <path d="M33,44 Q35,47 37,44" stroke="#E65100" stroke-width="1.2" fill="none" />
+            <line x1="20" y1="40" x2="10" y2="38" stroke="#E65100" stroke-width="1" />
+            <line x1="20" y1="42" x2="10" y2="43" stroke="#E65100" stroke-width="1" />
+            <line x1="50" y1="40" x2="60" y2="38" stroke="#E65100" stroke-width="1" />
+            <line x1="50" y1="42" x2="60" y2="43" stroke="#E65100" stroke-width="1" />
+            <g class="cat-legs">
+                <rect x="40" y="68" width="6" height="14" rx="3" fill="#FFB300" stroke="#E65100" stroke-width="1.5" />
+                <rect x="52" y="68" width="6" height="14" rx="3" fill="#FFB300" stroke="#E65100" stroke-width="1.5" />
+            </g>
+            <g class="cat-legs" style="animation-delay:0.15s">
+                <rect x="66" y="68" width="6" height="14" rx="3" fill="#FFB300" stroke="#E65100" stroke-width="1.5" />
+                <rect x="76" y="68" width="6" height="14" rx="3" fill="#FFB300" stroke="#E65100" stroke-width="1.5" />
+            </g>
+            <path class="cat-tail" d="M90,50 Q105,35 100,55 Q98,65 95,55" stroke="#E65100" stroke-width="2.5"
+                fill="none" stroke-linecap="round" />
+        </svg>
+
+        <!-- POSE: Sleeping (curled up, eyes closed, zzz) -->
+        <svg class="cat-pose" id="cat-sleep" viewBox="0 0 120 90" fill="none" xmlns="http://www.w3.org/2000/svg"
+            style="display:none">
+            <!-- Curled body -->
+            <ellipse cx="60" cy="60" rx="32" ry="20" fill="#FFB300" stroke="#E65100" stroke-width="2" />
+            <!-- Tail wrapping around -->
+            <path d="M88,55 Q100,40 92,60 Q88,72 78,68" stroke="#E65100" stroke-width="2.5" fill="none"
+                stroke-linecap="round" />
+            <!-- Head resting -->
+            <circle cx="38" cy="50" r="15" fill="#FFD54F" stroke="#E65100" stroke-width="2" />
+            <!-- Ears -->
+            <polygon points="28,42 24,26 36,38" fill="#FFD54F" stroke="#E65100" stroke-width="2" />
+            <polygon points="48,42 52,26 40,38" fill="#FFD54F" stroke="#E65100" stroke-width="2" />
+            <polygon points="29,40 26,30 35,38" fill="#FFE082" />
+            <polygon points="47,40 50,30 41,38" fill="#FFE082" />
+            <!-- Closed eyes (lines) -->
+            <path d="M30,49 Q33,52 36,49" stroke="#3E2723" stroke-width="2" fill="none" stroke-linecap="round" />
+            <path d="M40,49 Q43,52 46,49" stroke="#3E2723" stroke-width="2" fill="none" stroke-linecap="round" />
+            <!-- Nose -->
+            <ellipse cx="38" cy="54" rx="2" ry="1.5" fill="#E65100" />
+            <!-- Whiskers -->
+            <line x1="24" y1="52" x2="14" y2="50" stroke="#E65100" stroke-width="1" />
+            <line x1="24" y1="54" x2="14" y2="55" stroke="#E65100" stroke-width="1" />
+            <!-- Paws tucked -->
+            <ellipse cx="42" cy="72" rx="6" ry="4" fill="#FFD54F" stroke="#E65100" stroke-width="1.5" />
+            <ellipse cx="56" cy="72" rx="6" ry="4" fill="#FFD54F" stroke="#E65100" stroke-width="1.5" />
+            <!-- ZZZ -->
+            <g class="cat-zzz">
+                <text x="58" y="30" fill="#E65100" font-size="10" font-weight="bold" opacity="0.6">z</text>
+                <text x="66" y="22" fill="#E65100" font-size="13" font-weight="bold" opacity="0.5">z</text>
+                <text x="76" y="12" fill="#E65100" font-size="16" font-weight="bold" opacity="0.4">Z</text>
+            </g>
+        </svg>
+
+        <!-- POSE: Licking paw -->
+        <svg class="cat-pose" id="cat-lick" viewBox="0 0 120 90" fill="none" xmlns="http://www.w3.org/2000/svg"
+            style="display:none">
+            <!-- Sitting body -->
+            <ellipse cx="60" cy="60" rx="26" ry="22" fill="#FFB300" stroke="#E65100" stroke-width="2" />
+            <!-- Head turned toward paw -->
+            <circle cx="42" cy="38" r="16" fill="#FFD54F" stroke="#E65100" stroke-width="2" />
+            <!-- Ears -->
+            <polygon points="32,28 28,12 40,24" fill="#FFD54F" stroke="#E65100" stroke-width="2" />
+            <polygon points="52,28 56,12 44,24" fill="#FFD54F" stroke="#E65100" stroke-width="2" />
+            <polygon points="33,26 30,16 39,24" fill="#FFE082" />
+            <polygon points="51,26 54,16 45,24" fill="#FFE082" />
+            <!-- Half-closed happy eyes -->
+            <path d="M35,36 Q38,39 41,36" stroke="#3E2723" stroke-width="2" fill="none" stroke-linecap="round" />
+            <path d="M45,36 Q48,39 51,36" stroke="#3E2723" stroke-width="2" fill="none" stroke-linecap="round" />
+            <!-- Nose -->
+            <ellipse cx="42" cy="42" rx="2" ry="1.5" fill="#E65100" />
+            <!-- Tongue out (licking) -->
+            <g class="cat-tongue">
+                <ellipse cx="40" cy="47" rx="3" ry="2" fill="#FF8A80" />
+                <path d="M37,46 Q40,50 43,46" fill="#FF8A80" />
+            </g>
+            <!-- Raised paw being licked -->
+            <g class="cat-lick-paw">
+                <ellipse cx="34" cy="56" rx="5" ry="7" fill="#FFD54F" stroke="#E65100" stroke-width="1.5"
+                    transform="rotate(-15 34 56)" />
+                <!-- Toe beans -->
+                <circle cx="31" cy="52" r="1.5" fill="#FFCC80" />
+                <circle cx="34" cy="51" r="1.5" fill="#FFCC80" />
+                <circle cx="37" cy="52" r="1.5" fill="#FFCC80" />
+            </g>
+            <!-- Other legs -->
+            <rect x="52" y="72" width="6" height="12" rx="3" fill="#FFB300" stroke="#E65100" stroke-width="1.5" />
+            <rect x="66" y="72" width="6" height="12" rx="3" fill="#FFB300" stroke="#E65100" stroke-width="1.5" />
+            <!-- Tail -->
+            <path class="cat-tail" d="M86,55 Q100,40 95,60 Q92,70 88,62" stroke="#E65100" stroke-width="2.5" fill="none"
+                stroke-linecap="round" />
+            <!-- Whiskers -->
+            <line x1="28" y1="40" x2="18" y2="38" stroke="#E65100" stroke-width="1" />
+            <line x1="28" y1="43" x2="18" y2="44" stroke="#E65100" stroke-width="1" />
+        </svg>
+
+        <!-- POSE: Stretching -->
+        <svg class="cat-pose" id="cat-stretch" viewBox="0 0 140 90" fill="none" xmlns="http://www.w3.org/2000/svg"
+            style="display:none">
+            <!-- Stretched long body -->
+            <ellipse cx="72" cy="55" rx="40" ry="16" fill="#FFB300" stroke="#E65100" stroke-width="2" />
+            <!-- Head low (front stretch) -->
+            <circle cx="28" cy="50" r="15" fill="#FFD54F" stroke="#E65100" stroke-width="2" />
+            <!-- Ears -->
+            <polygon points="18,42 14,26 26,38" fill="#FFD54F" stroke="#E65100" stroke-width="2" />
+            <polygon points="38,42 42,26 30,38" fill="#FFD54F" stroke="#E65100" stroke-width="2" />
+            <polygon points="19,40 16,30 25,38" fill="#FFE082" />
+            <polygon points="37,40 40,30 31,38" fill="#FFE082" />
+            <!-- Squinty happy eyes -->
+            <path d="M22,48 Q25,51 28,48" stroke="#3E2723" stroke-width="2" fill="none" stroke-linecap="round" />
+            <path d="M30,48 Q33,51 36,48" stroke="#3E2723" stroke-width="2" fill="none" stroke-linecap="round" />
+            <!-- Nose -->
+            <ellipse cx="28" cy="54" rx="2" ry="1.5" fill="#E65100" />
+            <!-- Mouth (yawning) -->
+            <path d="M24,57 Q28,62 32,57" stroke="#E65100" stroke-width="1.5" fill="#FF8A80" />
+            <!-- Front legs stretched forward -->
+            <g class="cat-stretch-legs">
+                <rect x="10" y="62" width="5" height="20" rx="2.5" fill="#FFD54F" stroke="#E65100" stroke-width="1.5"
+                    transform="rotate(-25 12 62)" />
+                <rect x="20" y="62" width="5" height="20" rx="2.5" fill="#FFD54F" stroke="#E65100" stroke-width="1.5"
+                    transform="rotate(-15 22 62)" />
+            </g>
+            <!-- Back legs standing -->
+            <rect x="92" y="66" width="6" height="16" rx="3" fill="#FFB300" stroke="#E65100" stroke-width="1.5" />
+            <rect x="104" y="66" width="6" height="16" rx="3" fill="#FFB300" stroke="#E65100" stroke-width="1.5" />
+            <!-- Butt up -->
+            <ellipse cx="105" cy="48" rx="12" ry="14" fill="#FFB300" stroke="#E65100" stroke-width="2" />
+            <!-- Tail up -->
+            <path class="cat-tail" d="M115,42 Q130,20 125,45" stroke="#E65100" stroke-width="2.5" fill="none"
+                stroke-linecap="round" />
+            <!-- Whiskers -->
+            <line x1="14" y1="52" x2="4" y2="50" stroke="#E65100" stroke-width="1" />
+            <line x1="14" y1="54" x2="4" y2="55" stroke="#E65100" stroke-width="1" />
+        </svg>
+    </div>
+
+    <!-- Dark Mode Toggle -->
+    <button class="dark-toggle" id="darkToggle" onclick="toggleDarkMode()" title="Toggle dark mode">
+        <span class="toggle-icon" id="toggleIcon">🌙</span>
+    </button>
+
+    <!-- Hero Content -->
+    <div class="hero-content">
+        <div class="hero-icon">📚</div>
+
+        <h1 class="hero-title" id="hero-title"></h1>
+
+        <p class="hero-subtitle">
+            Your <strong>AI-powered</strong> companion for smarter exam preparation.
+            Upload syllabi, get personalized study plans, take daily tests, and
+            track your progress — all in one place.
+        </p>
+
+        <div class="feature-pills">
+            <span class="pill">🧠 AI Study Plans</span>
+            <span class="pill">📄 PDF Analysis</span>
+            <span class="pill">📊 Progress Tracking</span>
+            <span class="pill">💬 AI Chat Assistant</span>
+            <span class="pill">📝 Daily Tests</span>
+        </div>
+
+        <a href="{% url 'login' %}" class="cta-btn" id="cta-btn">
+            Login to Explore More
+            <span class="cta-arrow">→</span>
+        </a>
+    </div>
+
+    <!-- Three.js from CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        // ══════════════════════════════════════
+        // 0. DOODLE CAT — RANDOM WANDERING + ACTIONS
+        // ══════════════════════════════════════
+        (function () {
+            const cat = document.getElementById('doodle-cat');
+            const poses = {
+                run: document.getElementById('cat-run'),
+                sleep: document.getElementById('cat-sleep'),
+                lick: document.getElementById('cat-lick'),
+                stretch: document.getElementById('cat-stretch'),
+            };
+
+            const SPEED = 120; // px/sec
+            const CAT_W = 90, CAT_H = 70;
+            const PADDING = 60;
+
+            // State machine
+            let state = 'run'; // 'run', 'sleep', 'lick', 'stretch'
+            let curX = 100, curY = window.innerHeight - 150;
+            let targetX = 0, targetY = 0;
+            let lastTime = performance.now();
+            let actionTimer = 0;
+            let actionDuration = 0;
+            let runsBeforeAction = 2 + Math.floor(Math.random() * 3); // 2-4 runs before an action
+            let runCount = 0;
+
+            function showPose(name) {
+                Object.values(poses).forEach(p => { p.style.display = 'none'; p.classList.remove('active'); });
+                poses[name].style.display = 'block';
+                poses[name].classList.add('active');
+            }
+
+            function randomPos() {
+                const x = PADDING + Math.random() * (window.innerWidth - CAT_W - PADDING * 2);
+                const y = PADDING + Math.random() * (window.innerHeight - CAT_H - PADDING * 2);
+                return { x, y };
+            }
+
+            function pickNewTarget() {
+                const pos = randomPos();
+                targetX = pos.x;
+                targetY = pos.y;
+            }
+
+            function startAction() {
+                const actions = ['sleep', 'lick', 'stretch'];
+                const action = actions[Math.floor(Math.random() * actions.length)];
+                state = action;
+                showPose(action);
+
+                // Random duration per action
+                switch (action) {
+                    case 'sleep': actionDuration = 3000 + Math.random() * 3000; break; // 3-6s
+                    case 'lick': actionDuration = 2000 + Math.random() * 2000; break; // 2-4s
+                    case 'stretch': actionDuration = 1500 + Math.random() * 2000; break; // 1.5-3.5s
+                }
+                actionTimer = 0;
+                // Reset scaleX to 1 during actions (face right)
+                cat.style.transform = 'scaleX(1)';
+            }
+
+            function startRunning() {
+                state = 'run';
+                showPose('run');
+                pickNewTarget();
+            }
+
+            // Init
+            cat.style.left = curX + 'px';
+            cat.style.top = curY + 'px';
+            pickNewTarget();
+            showPose('run');
+
+            function tick(now) {
+                const dt = now - lastTime;
+                lastTime = now;
+
+                if (state === 'run') {
+                    // Move toward target
+                    const dx = targetX - curX;
+                    const dy = targetY - curY;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+
+                    // Face direction of movement
+                    if (dx < 0) {
+                        cat.style.transform = 'scaleX(-1)';
+                    } else {
+                        cat.style.transform = 'scaleX(1)';
+                    }
+
+                    if (dist < 5) {
+                        // Arrived
+                        runCount++;
+                        if (runCount >= runsBeforeAction) {
+                            runCount = 0;
+                            runsBeforeAction = 2 + Math.floor(Math.random() * 3);
+                            startAction();
+                        } else {
+                            pickNewTarget();
+                        }
+                    } else {
+                        const move = SPEED * (dt / 1000);
+                        const ratio = Math.min(move / dist, 1);
+                        curX += dx * ratio;
+                        curY += dy * ratio;
+                    }
+                } else {
+                    // In an action (sleep / lick / stretch)
+                    actionTimer += dt;
+
+                    // Gentle bobbing while idle
+                    const bob = Math.sin(now * 0.003) * 2;
+                    curY += bob * (dt / 1000);
+
+                    if (actionTimer >= actionDuration) {
+                        startRunning();
+                    }
+                }
+
+                cat.style.left = curX + 'px';
+                cat.style.top = curY + 'px';
+
+                requestAnimationFrame(tick);
+            }
+
+            requestAnimationFrame(tick);
+        })();
+    </script>
+
+    <script>
+        // ══════════════════════════════════════
+        // 1. LETTER-WISE 3D TITLE ANIMATION
+        // ══════════════════════════════════════
+        (function () {
+            const title = "ExamPlanner AI";
+            const titleEl = document.getElementById('hero-title');
+            const goldChars = new Set(['E', 'P', 'A', 'I']); // Accent letters
+
+            title.split('').forEach((char, i) => {
+                const span = document.createElement('span');
+                if (char === ' ') {
+                    span.className = 'letter space';
+                    span.innerHTML = '&nbsp;';
+                } else {
+                    span.className = 'letter' + (goldChars.has(char) ? ' gold' : '');
+                    span.textContent = char;
+                }
+                span.style.animationDelay = (0.05 * i + 0.3) + 's';
+                titleEl.appendChild(span);
+            });
+
+            // Mouse drag / move: tilt nearby letters in 3D
+            document.addEventListener('mousemove', (e) => {
+                const letters = document.querySelectorAll('.hero-title .letter:not(.space)');
+                letters.forEach(letter => {
+                    const rect = letter.getBoundingClientRect();
+                    const cx = rect.left + rect.width / 2;
+                    const cy = rect.top + rect.height / 2;
+                    const dx = e.clientX - cx;
+                    const dy = e.clientY - cy;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+
+                    if (dist < 200) {
+                        const intensity = 1 - (dist / 200);
+                        const rotY = (dx / 200) * 25 * intensity;
+                        const rotX = -(dy / 200) * 15 * intensity;
+                        const scale = 1 + 0.1 * intensity;
+                        letter.style.transform = `perspective(600px) rotateY(${rotY}deg) rotateX(${rotX}deg) scale(${scale})`;
+                        letter.style.textShadow = `0 0 ${20 * intensity}px rgba(255,179,0,${0.4 * intensity})`;
+                    } else {
+                        letter.style.transform = '';
+                        letter.style.textShadow = '';
+                    }
+                });
+            });
+        })();
+
+        // ══════════════════════════════════════
+        // 2. THREE.JS FLOATING 3D OBJECTS
+        // ══════════════════════════════════════
+        (function () {
+            const canvas = document.getElementById('three-canvas');
+            const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.z = 12;
+
+            // Lights
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            const dirLight = new THREE.DirectionalLight(0xFFD54F, 0.8);
+            dirLight.position.set(5, 5, 5);
+            scene.add(dirLight);
+            const pointLight = new THREE.PointLight(0xFFB300, 0.5, 20);
+            pointLight.position.set(-3, 3, 5);
+            scene.add(pointLight);
+
+            // Materials
+            const yellowMat = new THREE.MeshStandardMaterial({ color: 0xFFD54F, roughness: 0.3, metalness: 0.1 });
+            const orangeMat = new THREE.MeshStandardMaterial({ color: 0xFFB300, roughness: 0.4, metalness: 0.15 });
+            const whiteMat = new THREE.MeshStandardMaterial({ color: 0xFFFDE7, roughness: 0.5, metalness: 0 });
+            const darkMat = new THREE.MeshStandardMaterial({ color: 0x5D4037, roughness: 0.6, metalness: 0 });
+            const pinkMat = new THREE.MeshStandardMaterial({ color: 0xFFCDD2, roughness: 0.4, metalness: 0 });
+            const redMat = new THREE.MeshStandardMaterial({ color: 0xE53935, roughness: 0.3, metalness: 0.1 });
+            const blueMat = new THREE.MeshStandardMaterial({ color: 0x42A5F5, roughness: 0.3, metalness: 0.1 });
+
+            const objects = [];
+
+            // ── PENCIL ──
+            function createPencil() {
+                const group = new THREE.Group();
+                // Body
+                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.0, 6), yellowMat);
+                group.add(body);
+                // Tip
+                const tip = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.4, 6), darkMat);
+                tip.position.y = -1.2;
+                group.add(tip);
+                // Eraser top
+                const eraser = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.25, 8), pinkMat);
+                eraser.position.y = 1.12;
+                group.add(eraser);
+                // Metal band
+                const band = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 8), orangeMat);
+                band.position.y = 0.97;
+                group.add(band);
+                return group;
+            }
+
+            // ── PEN ──
+            function createPen() {
+                const group = new THREE.Group();
+                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.2, 8), blueMat);
+                group.add(body);
+                const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.5, 8), new THREE.MeshStandardMaterial({ color: 0x1565C0, roughness: 0.3 }));
+                cap.position.y = 1.35;
+                group.add(cap);
+                const nib = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.3, 8), new THREE.MeshStandardMaterial({ color: 0xBDBDBD, metalness: 0.8, roughness: 0.2 }));
+                nib.position.y = -1.25;
+                group.add(nib);
+                const clip = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.6, 0.08), new THREE.MeshStandardMaterial({ color: 0xBDBDBD, metalness: 0.8 }));
+                clip.position.set(0.12, 1.2, 0);
+                group.add(clip);
+                return group;
+            }
+
+            // ── PAPER ROCKET ──
+            function createPaperRocket() {
+                const group = new THREE.Group();
+                // Folded paper body
+                const bodyGeom = new THREE.ConeGeometry(0.6, 2.0, 4);
+                const body = new THREE.Mesh(bodyGeom, whiteMat);
+                body.rotation.z = Math.PI;
+                group.add(body);
+                // Wings
+                const wingGeom = new THREE.BoxGeometry(1.2, 0.05, 0.6);
+                const wing = new THREE.Mesh(wingGeom, new THREE.MeshStandardMaterial({ color: 0xFFF9C4, roughness: 0.5 }));
+                wing.position.y = 0.5;
+                group.add(wing);
+                // Accent stripe
+                const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.4, 0.3), orangeMat);
+                stripe.position.y = -0.1;
+                group.add(stripe);
+                return group;
+            }
+
+            // ── ERASER ──
+            function createEraser() {
+                const group = new THREE.Group();
+                const body = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.35, 1.4), pinkMat);
+                group.add(body);
+                // Paper sleeve
+                const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.2, 1, 1), new THREE.MeshStandardMaterial({ color: 0x1565C0, roughness: 0.5 }));
+                sleeve.position.y = -0.05;
+                sleeve.position.z = 0.25;
+                group.add(sleeve);
+                return group;
+            }
+
+            // Position data: [createFn, x, y, z, scale]
+            const objectDefs = [
+                [createPencil, -5.0, 2.5, -2, 1.0],
+                [createPen, 5.5, -1.5, -3, 0.9],
+                [createPaperRocket, -4.0, -2.5, -1, 0.8],
+                [createEraser, 4.5, 3.0, -2, 1.0],
+                [createPencil, 6.0, 1.0, -4, 0.7],
+                [createPen, -6.0, -0.5, -3, 0.8],
+                [createPaperRocket, 3.0, 3.5, -5, 0.6],
+                [createEraser, -3.5, 4.0, -4, 0.7],
+            ];
+
+            objectDefs.forEach(([createFn, x, y, z, scale], i) => {
+                const obj = createFn();
+                obj.position.set(x, y, z);
+                obj.scale.setScalar(scale);
+                obj.rotation.set(
+                    Math.random() * Math.PI,
+                    Math.random() * Math.PI,
+                    Math.random() * Math.PI
+                );
+                scene.add(obj);
+                objects.push({
+                    mesh: obj,
+                    baseY: y,
+                    baseX: x,
+                    speed: 0.3 + Math.random() * 0.5,
+                    rotSpeed: 0.002 + Math.random() * 0.005,
+                    floatAmp: 0.4 + Math.random() * 0.6,
+                    phase: Math.random() * Math.PI * 2,
+                    driftPhase: Math.random() * Math.PI * 2,
+                });
+            });
+
+            // Mouse tracking for parallax
+            let mouseX = 0, mouseY = 0;
+            document.addEventListener('mousemove', (e) => {
+                mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+                mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+            });
+
+            // Animation loop
+            function animate() {
+                requestAnimationFrame(animate);
+                const t = performance.now() * 0.001;
+
+                objects.forEach(obj => {
+                    // Gentle floating
+                    obj.mesh.position.y = obj.baseY + Math.sin(t * obj.speed + obj.phase) * obj.floatAmp;
+                    obj.mesh.position.x = obj.baseX + Math.sin(t * obj.speed * 0.5 + obj.driftPhase) * 0.3;
+
+                    // Slow rotation
+                    obj.mesh.rotation.x += obj.rotSpeed;
+                    obj.mesh.rotation.y += obj.rotSpeed * 1.3;
+                    obj.mesh.rotation.z += obj.rotSpeed * 0.5;
+                });
+
+                // Camera slight parallax
+                camera.position.x += (mouseX * 0.5 - camera.position.x) * 0.02;
+                camera.position.y += (-mouseY * 0.3 - camera.position.y) * 0.02;
+                camera.lookAt(0, 0, 0);
+
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            // Resize handler
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        })();
+    </script>
+
+    <!-- Dark Mode Toggle JS -->
+    <script>
+        function toggleDarkMode() {
+            var btn = document.getElementById('darkToggle');
+            var icon = document.getElementById('toggleIcon');
+            var html = document.documentElement;
+            var isDark = html.getAttribute('data-theme') === 'dark';
+
+            btn.classList.add('animating', 'ripple');
+            setTimeout(function() { btn.classList.remove('animating', 'ripple'); }, 600);
+
+            html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+            localStorage.setItem('theme', isDark ? 'light' : 'dark');
+            icon.textContent = isDark ? '🌙' : '☀️';
+        }
+        (function() {
+            var saved = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', saved);
+            var icon = document.getElementById('toggleIcon');
+            if (icon) icon.textContent = saved === 'dark' ? '☀️' : '🌙';
+        })();
+    </script>
+</body>
+
+</html>

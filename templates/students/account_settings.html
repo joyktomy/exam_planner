@@ -1,0 +1,383 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Account Settings — ExamPlanner{% endblock %}
+
+{% block content %}
+<div class="stu-topbar">
+    <div class="greeting">
+        <h1>⚙️ Account Settings</h1>
+        <p>Manage your profile and security</p>
+    </div>
+    <div class="topbar-actions">
+        <a href="{% url 'dashboard' %}" class="topbar-btn topbar-btn-primary">Dashboard</a>
+    </div>
+</div>
+
+{% if messages %}
+<div class="settings-messages">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="settings-grid">
+    <!-- Profile Card -->
+    <div class="settings-card">
+        <div class="card-header">
+            <span class="card-icon">👤</span>
+            <h3>Profile Information</h3>
+        </div>
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="profile">
+
+            <!-- Profile Picture -->
+            <div class="pfp-section">
+                <div class="pfp-wrap">
+                    {% if user.profile_picture %}
+                    <img src="{{ user.profile_picture.url }}" class="pfp-img" id="pfpPreview" alt="Profile">
+                    {% else %}
+                    <div class="pfp-placeholder" id="pfpPreview">
+                        {{ user.username|first|upper }}
+                    </div>
+                    {% endif %}
+                </div>
+                <div>
+                    <label class="pfp-upload-btn" for="pfpInput">
+                        Change Photo
+                    </label>
+                    <input type="file" id="pfpInput" name="profile_picture" accept="image/*" style="display:none;">
+                    <p class="pfp-hint">JPG, PNG · Max 5MB</p>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" value="{{ user.username }}" disabled class="form-input disabled-input">
+                <span class="form-hint">Username cannot be changed</span>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="firstName">First Name</label>
+                    <input type="text" id="firstName" name="first_name" value="{{ user.first_name }}" class="form-input"
+                        placeholder="First name">
+                </div>
+                <div class="form-group">
+                    <label for="lastName">Last Name</label>
+                    <input type="text" id="lastName" name="last_name" value="{{ user.last_name }}" class="form-input"
+                        placeholder="Last name">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" value="{{ user.email }}" class="form-input"
+                    placeholder="your@email.com">
+            </div>
+
+            <button type="submit" class="settings-btn">
+                Save Profile
+            </button>
+        </form>
+    </div>
+
+    <!-- Password Card -->
+    <div class="settings-card">
+        <div class="card-header">
+            <span class="card-icon">🔒</span>
+            <h3>Change Password</h3>
+        </div>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="password">
+
+            <div class="form-group">
+                <label for="currentPw">Current Password</label>
+                <input type="password" id="currentPw" name="current_password" class="form-input" required
+                    placeholder="Enter current password">
+            </div>
+
+            <div class="form-group">
+                <label for="newPw">New Password</label>
+                <input type="password" id="newPw" name="new_password" class="form-input" required
+                    placeholder="Min 6 characters">
+            </div>
+
+            <div class="form-group">
+                <label for="confirmPw">Confirm New Password</label>
+                <input type="password" id="confirmPw" name="confirm_password" class="form-input" required
+                    placeholder="Re-enter new password">
+            </div>
+
+            <button type="submit" class="settings-btn">
+                Update Password
+            </button>
+        </form>
+    </div>
+
+    <!-- Account Info Card -->
+    <div class="settings-card settings-card-info">
+        <div class="card-header">
+            <span class="card-icon">📊</span>
+            <h3>Account Info</h3>
+        </div>
+        <div class="info-rows">
+            <div class="info-row">
+                <span class="info-label">Role</span>
+                <span class="info-value">{{ user.get_role_display }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Joined</span>
+                <span class="info-value">{{ user.date_joined|date:"M d, Y" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Last Login</span>
+                <span class="info-value">{{ user.last_login|date:"M d, Y · g:i A" }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .settings-messages {
+        margin-bottom: 1rem;
+    }
+
+    .alert {
+        padding: 0.75rem 1rem;
+        border-radius: 10px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+
+    .alert-success {
+        background: rgba(16, 185, 129, 0.1);
+        color: #10B981;
+        border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+
+    .alert-error {
+        background: rgba(239, 68, 68, 0.1);
+        color: #EF4444;
+        border: 1px solid rgba(239, 68, 68, 0.2);
+    }
+
+    .settings-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.25rem;
+    }
+
+    .settings-card {
+        background: var(--stu-card-bg);
+        border: 1px solid var(--stu-border);
+        border-radius: var(--stu-radius);
+        padding: 1.5rem;
+    }
+
+    .settings-card-info {
+        grid-column: 1 / -1;
+    }
+
+    .card-header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1.25rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--stu-border);
+    }
+
+    .card-icon {
+        font-size: 1.3rem;
+    }
+
+    .card-header h3 {
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    .pfp-section {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .pfp-wrap {
+        width: 72px;
+        height: 72px;
+        flex-shrink: 0;
+    }
+
+    .pfp-img {
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid var(--stu-primary);
+    }
+
+    .pfp-placeholder {
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--stu-primary), #818CF8);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        font-weight: 800;
+    }
+
+    .pfp-upload-btn {
+        display: inline-block;
+        padding: 0.4rem 1rem;
+        background: var(--stu-primary);
+        color: #fff;
+        border-radius: 20px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .pfp-upload-btn:hover {
+        transform: translateY(-1px);
+    }
+
+    .pfp-hint {
+        font-size: 0.7rem;
+        color: var(--stu-text-muted);
+        margin-top: 0.25rem;
+    }
+
+    .form-group {
+        margin-bottom: 1rem;
+    }
+
+    .form-group label {
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 700;
+        margin-bottom: 0.35rem;
+        color: var(--stu-text);
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+    }
+
+    .form-input {
+        width: 100%;
+        padding: 0.6rem 0.85rem;
+        border: 1px solid var(--stu-border);
+        border-radius: 10px;
+        font-size: 0.85rem;
+        background: var(--stu-bg);
+        color: var(--stu-text);
+        transition: border-color 0.2s;
+        box-sizing: border-box;
+    }
+
+    .form-input:focus {
+        border-color: var(--stu-primary);
+        outline: none;
+    }
+
+    .disabled-input {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .form-hint {
+        font-size: 0.68rem;
+        color: var(--stu-text-muted);
+        margin-top: 0.2rem;
+    }
+
+    .settings-btn {
+        width: 100%;
+        padding: 0.7rem;
+        background: var(--stu-primary);
+        color: #fff;
+        border: none;
+        border-radius: 10px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s;
+        margin-top: 0.5rem;
+    }
+
+    .settings-btn:hover {
+        transform: translateY(-1px);
+    }
+
+    .info-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid var(--stu-border);
+    }
+
+    .info-row:last-child {
+        border-bottom: none;
+    }
+
+    .info-label {
+        font-size: 0.82rem;
+        color: var(--stu-text-muted);
+    }
+
+    .info-value {
+        font-size: 0.82rem;
+        font-weight: 600;
+    }
+
+    @media (max-width: 768px) {
+        .settings-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .form-row {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<script>
+    document.getElementById('pfpInput').addEventListener('change', function () {
+        if (this.files && this.files[0]) {
+            var reader = new FileReader();
+            reader.onload = function (e) {
+                var preview = document.getElementById('pfpPreview');
+                if (preview.tagName === 'IMG') {
+                    preview.src = e.target.result;
+                } else {
+                    var img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.className = 'pfp-img';
+                    img.id = 'pfpPreview';
+                    img.alt = 'Profile';
+                    preview.parentNode.replaceChild(img, preview);
+                }
+            };
+            reader.readAsDataURL(this.files[0]);
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,185 @@
+{% extends 'adminpanel/admin_base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}<span>Overview</span> Dashboard{% endblock %}
+{% block breadcrumb %}Admin Panel → Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats Grid -->
+<div class="stats-grid">
+    <div class="stat-card blue animate-in">
+        <div class="stat-icon">👥</div>
+        <div class="stat-label">Total Students</div>
+        <div class="stat-value">{{ total_students }}</div>
+        <div class="stat-sub">+{{ new_students_week }} this week</div>
+    </div>
+    <div class="stat-card green animate-in">
+        <div class="stat-icon">📝</div>
+        <div class="stat-label">Total Exams</div>
+        <div class="stat-value">{{ total_exams }}</div>
+    </div>
+    <div class="stat-card purple animate-in">
+        <div class="stat-icon">📊</div>
+        <div class="stat-label">Avg Test Score</div>
+        <div class="stat-value">{{ avg_score|floatformat:1 }}%</div>
+    </div>
+    <div class="stat-card orange animate-in">
+        <div class="stat-icon">💬</div>
+        <div class="stat-label">Chat Interactions</div>
+        <div class="stat-value">{{ chat_interactions }}</div>
+    </div>
+</div>
+
+<!-- Secondary Stats -->
+<div class="stats-grid" style="margin-bottom: 1.5rem;">
+    <div class="stat-card blue animate-in">
+        <div class="stat-icon">⚡</div>
+        <div class="stat-label">Active This Week</div>
+        <div class="stat-value">{{ active_students_week }}</div>
+        <div class="stat-sub">students with study logs</div>
+    </div>
+    <div class="stat-card green animate-in">
+        <div class="stat-icon">📋</div>
+        <div class="stat-label">Total Tests Taken</div>
+        <div class="stat-value">{{ total_tests }}</div>
+    </div>
+    <div class="stat-card purple animate-in">
+        <div class="stat-icon">📩</div>
+        <div class="stat-label">Unread Messages</div>
+        <div class="stat-value" style="{% if unread_messages > 0 %}color: #f87171;{% endif %}">{{ unread_messages }}
+        </div>
+        <div class="stat-sub">
+            {% if unread_messages > 0 %}
+            <a href="{% url 'admin_messages' %}" style="color: #38bdf8;">View messages →</a>
+            {% else %}
+            All caught up!
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Charts & Recent Activity -->
+<div class="grid-2" style="margin-bottom: 1.5rem;">
+    <!-- Performance Chart -->
+    <div class="admin-card animate-in" style="height: 100%;">
+        <h3>Weekly Score Trend</h3>
+        <canvas id="scoreChart" style="max-height: 250px;"></canvas>
+    </div>
+
+    <!-- Recent Registrations -->
+    <div class="admin-card animate-in" style="height: 100%; display: flex; flex-direction: column;">
+        <h3>Recent Registrations</h3>
+        <div style="flex: 1; overflow-y: auto; max-height: 250px;">
+            <table class="admin-table" style="margin-top: 0.75rem;">
+                <thead>
+                    <tr>
+                        <th style="position: sticky; top: 0; background: #1e293b; z-index: 10;">Student</th>
+                        <th style="position: sticky; top: 0; background: #1e293b; z-index: 10;">Email</th>
+                        <th style="position: sticky; top: 0; background: #1e293b; z-index: 10;">Joined</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in recent_users %}
+                    <tr>
+                        <td style="font-weight: 500; color: #e2e8f0;">{{ student.username }}</td>
+                        <td>{{ student.email|default:"-" }}</td>
+                        <td>{{ student.date_joined|date:"M d, Y" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" style="text-align: center; padding: 2rem; color: #64748b;">No students
+                            registered yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Tests -->
+<div class="admin-card animate-in">
+    <h3>Recent Test Results</h3>
+    <table class="admin-table" style="margin-top: 0.75rem;">
+        <thead>
+            <tr>
+                <th>Student</th>
+                <th>Score</th>
+                <th>Questions</th>
+                <th>Date</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for test in recent_tests %}
+            <tr>
+                <td style="font-weight: 500; color: #e2e8f0;">{{ test.student.username }}</td>
+                <td
+                    style="font-weight: 600; {% if test.score >= 70 %}color: #34d399;{% elif test.score >= 40 %}color: #fbbf24;{% else %}color: #f87171;{% endif %}">
+                    {{ test.score|floatformat:1 }}%</td>
+                <td>{{ test.total_questions }}</td>
+                <td>{{ test.date|date:"M d, Y" }}</td>
+                <td>
+                    {% if test.score >= 70 %}
+                    <span class="badge badge-success">Excellent</span>
+                    {% elif test.score >= 40 %}
+                    <span class="badge badge-warning">Average</span>
+                    {% else %}
+                    <span class="badge badge-danger">Needs Work</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" style="text-align: center; padding: 2rem; color: #64748b;">No tests taken yet.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const ctx = document.getElementById('scoreChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {{ weekly_labels| safe }},
+        datasets: [{
+            label: 'Average Score %',
+            data: {{ weekly_scores| safe }},
+        borderColor: '#38bdf8',
+        backgroundColor: 'rgba(56, 189, 248, 0.1)',
+        fill: true,
+        tension: 0.4,
+        borderWidth: 2,
+        pointBackgroundColor: '#38bdf8',
+        pointBorderColor: '#0f172a',
+        pointBorderWidth: 2,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+            }]
+        },
+        options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false },
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                max: 100,
+                grid: { color: 'rgba(148, 163, 184, 0.06)' },
+                ticks: { color: '#64748b', font: { size: 11 } },
+            },
+            x: {
+                grid: { display: false },
+                ticks: { color: '#64748b', font: { size: 11 } },
+            }
+        }
+    }
+    });
+</script>
+{% endblock %}
